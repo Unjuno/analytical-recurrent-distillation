@@ -7,6 +7,8 @@ import matplotlib.pyplot as plt
 
 def report(root):
     groups = defaultdict(list)
+    deep = (root / "digits-201.json").exists()
+    first = 201 if deep else 101
     for f in sorted(root.glob("*-*.json")):
         data = json.loads(f.read_text())
         rows = data["rows"]
@@ -29,10 +31,11 @@ def report(root):
                     speedup=ref["us"] / r["us"],
                     memory_ratio=r["peak"] / ref["peak"],
                     stage_seconds=data["seconds"][m],
-                    projection_seconds=data["seconds"]["projection"],
+                    projection_seconds=data["seconds"].get("projection", 0.0),
                 )
                 r["passed"] = int(
-                    r["agree"] >= 0.99
+                    (not deep or ref["acc"] >= 0.95 - 1e-7)
+                    and r["agree"] >= 0.99
                     and r["drop_pp"] <= 0.5
                     and r["depth_saved"] >= 0.5
                     and r["speedup"] > 1
@@ -40,12 +43,12 @@ def report(root):
                     and r["file_bytes"] < ref["file_bytes"]
                 )
                 groups[r["task"], m, b].append(r)
-    assert len(groups) == 156
+    assert len(groups) == (60 if deep else 156)
     with (root / "summary.csv").open("w") as out:
         w = csv.writer(out, lineterminator="\n")
         w.writerow("task method batch metric mean median min max lo95 hi95".split())
         for key, rows in groups.items():
-            assert sorted(r["seed"] for r in rows) == list(range(101, 106))
+            assert sorted(r["seed"] for r in rows) == list(range(first, first + 5))
             for k in rows[0]:
                 if k in ("samples", "task", "method", "seed", "batch"):
                     continue
