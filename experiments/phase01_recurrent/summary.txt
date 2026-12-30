@@ -1,0 +1,30 @@
+xor
+teacher acc 100.00 [100.00,100.00] calls 4.00 MAC 4096.0 scalar 256.0 P 4224 us1 20.2 us128 36.9
+exact_shared_control acc 100.00 [100.00,100.00] calls 4.00 MAC 4096.0 scalar 256.0 P 1056 us1 20.1 us128 37.1
+manual_compose acc 100.00 [100.00,100.00] calls 2.00 MAC 0.0 scalar 120.0 P 0 us1 52.5 us128 62.6
+learn_GF2_stride1 acc 100.00 [100.00,100.00] calls 4.00 MAC 1024.0 scalar 64.0 P 256 us1 15.8 us128 30.5
+learn_GF2_stride2 acc 100.00 [100.00,100.00] calls 2.00 MAC 512.0 scalar 32.0 P 256 us1 7.9 us128 15.4
+plain_stride1 acc 49.02 [48.71,50.20] calls 4.00 MAC 4096.0 scalar 384.0 P 1072 us1 44.5 us128 63.8
+KD_stride1 acc 85.40 [81.20,99.98] calls 4.00 MAC 4096.0 scalar 384.0 P 1072 us1 44.3 us128 63.8
+gain_stride1 acc 91.48 [66.80,99.82] calls 4.00 MAC 4096.0 scalar 384.0 P 1091 us1 44.4 us128 63.9
+gain_stride2 acc 49.79 [49.57,50.10] calls 2.00 MAC 2084.0 scalar 232.0 P 1091 us1 51.8 us128 71.1
+gain_adaptive acc 91.48 [66.80,99.82] calls 4.00 MAC 4132.0 scalar 388.0 P 1110 us1 498.7 us128 620.7
+compose_stride1 acc 95.40 [49.17,99.98] calls 4.00 MAC 4352.0 scalar 384.0 P 1136 us1 65.3 us128 98.0
+compose_stride2 acc 50.23 [49.01,50.59] calls 2.00 MAC 2176.0 scalar 192.0 P 1136 us1 33.9 us128 50.0
+compose_adaptive acc 95.40 [50.42,99.98] calls 4.00 MAC 4388.0 scalar 388.0 P 1155 us1 533.0 us128 680.1
+tent
+teacher acc 100.00 [100.00,100.00] calls 8.00 MAC 32.0 scalar 32.0 P 48 us1 35.8 us128 46.2
+exact_shared_control acc 100.00 [100.00,100.00] calls 8.00 MAC 32.0 scalar 32.0 P 6 us1 35.9 us128 46.3
+manual_compose acc 100.00 [100.00,100.00] calls 2.00 MAC 0.0 scalar 12.0 P 0 us1 23.4 us128 23.4
+learn_PWL_stride1 acc 100.00 [100.00,100.00] calls 8.00 MAC 8.0 scalar 16.0 P 5 us1 94.6 us128 106.7
+learn_PWL_stride4 acc 100.00 [100.00,100.00] calls 2.00 MAC 2.0 scalar 10.0 P 47 us1 24.0 us128 27.9
+plain_stride1 acc 50.16 [49.37,50.73] calls 8.00 MAC 512.0 scalar 528.0 P 97 us1 83.4 us128 101.4
+KD_stride1 acc 52.78 [49.99,61.63] calls 8.00 MAC 512.0 scalar 528.0 P 97 us1 83.0 us128 101.1
+gain_stride1 acc 50.16 [49.27,50.63] calls 8.00 MAC 512.0 scalar 528.0 P 101 us1 83.0 us128 101.3
+gain_stride2 acc 50.16 [49.27,50.63] calls 4.00 MAC 268.0 scalar 284.0 P 101 us1 97.0 us128 122.9
+gain_stride4 acc 49.91 [49.60,50.96] calls 2.00 MAC 134.0 scalar 142.0 P 101 us1 49.9 us128 62.1
+gain_adaptive acc 50.16 [49.27,50.63] calls 4.00 MAC 268.0 scalar 278.0 P 105 us1 551.8 us128 677.0
+compose_stride1 acc 50.65 [48.05,59.29] calls 8.00 MAC 1024.0 scalar 528.0 P 161 us1 124.7 us128 165.2
+compose_stride2 acc 50.63 [49.37,50.77] calls 4.00 MAC 512.0 scalar 264.0 P 161 us1 63.2 us128 84.2
+compose_stride4 acc 49.37 [49.27,50.73] calls 2.00 MAC 256.0 scalar 132.0 P 161 us1 32.7 us128 43.1
+compose_adaptive acc 50.55 [49.37,59.29] calls 4.00 MAC 518.0 scalar 268.0 P 165 us1 585.2 us128 677.4

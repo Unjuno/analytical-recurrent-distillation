@@ -1,0 +1,35 @@
+# Research log
+
+## Starting question
+
+Can a mechanistically interpreted deep network's context-dependent updates be represented as a shared signal transformer, with variable depth via recurrence and analytic shortcut or parallel composition of predictable sequences? The objective is decision-level equivalence and deployment efficiency. The network may use a non-straight path in latent space, and early gains need not monotonically increase the target logit. This motivates distinguishing locally predictable transitions from indispensable nonlinear work.
+
+## 2026-12-24 — early pilots
+
+Digits: the original experiment held the first layer fixed, then trained a gain or distilled one residual layer from six. Teacher Top-1 agreement was about 93% even with an oracle nonnegative gain and about 99% with one-layer distillation. A supervised shallow control also reached about 99%; no advantage of gain was established. This was a one-call pilot. The original ZIP was unavailable at import; reconstructed source and new results match the previously displayed per-seed counts and are separately identified in pilot_digits.
+
+XOR and tent composition: ordinary shallow, distillation, and amplified students were compared. XOR had a shallow analytical construction but gradient learning was unreliable. The repeated tent problem had high oscillation and all shallow students hovered near chance. This experiment was mistakenly limited to one execution; it is retained explicitly as a negative control. It does not invalidate the actual loop hypothesis.
+
+## 2026-12-26 — Phase 1
+
+Corrected experiments use at least two shared cell calls for all students. Analytical multi-stage teachers give exact labels; KD can include intermediate states. Neural route-conditioned jumps and scalar gains are compared against symbolic family-informed extraction (GF(2) for XOR; scalar piecewise-affine for tent). Exact fitted structured operators and manual constructions match teacher Top-1. Ordinary neural jumps did not preserve the complex targets. The ideal scalar oracle also demonstrates many non-collinear state updates, with tolerance specified in the code. Structured result is limited by the supplied operator family. Corrected final timings are in audited.csv, and initial/staged runs remain as records.
+
+## Phase 2
+
+Train separate Dense ReLU stages by gradient optimization using supervised intermediate states and known local wiring; extract responses on a grid and compose tables. Both tasks use the same basic table method. XOR achieves exact sampled agreement with a shared table and two loop updates. Tent interpolation yields exact sampled agreement with two indexed tables; a truly shared table disagrees on 8 out of 40,960 predictions. This refinement reused previously inspected test splits and is exploratory. Table storage for tent increases substantially. Full high-dimensional dense models remain an open issue.
+
+## Phase 3
+
+Teachers are trained on final class labels only using an input stem and four hidden residual stages. Projects into the teacher-head span plus principal directions and fits shared affine states by pooled least squares, selecting rank on validation. Composition from four to two calls retains all sampled student decisions, but the student differs from teacher on roughly 1% of predictions. Gaussian mixtures are comparatively simple; even the skip diagnostic has high agreement. Save model weights, original timings and the functional-API remeasurement (fair.csv, which is preferred for comparisons).
+
+## Phase 4
+
+Same shared projection and a bank of 1/2/4 affine maps fitted by input clusters. Two composed recurrent updates. Shell classification, noisy two spirals, and sklearn Digits show a speed/storage benefit. Four operators improve the spiral task from about 72% to 84% accuracy, far below the trained teacher (~99%). Routing overhead reduces large-batch speed. Digits accuracy is ~96% vs ~97% teacher. The measured live tensor storage excludes hidden workspaces and process RSS.
+
+## Phase 5
+
+Reuse Phase 4 teacher/data. Refit maps on pooled teacher states to allow each loop to choose a new map. A ridge predictor predicts four categorical routes from the initial projected state. Compare four dynamic steps, four predicted steps, and two precomposed predicted pairs. Their sampled final outputs may agree even when routes differ. Pair composition preserves all 84,170 sampled predictions of the predicted-sequence model; its median latency improves at batch 1 relative to predicted four-step execution, but grouping across 16 pair choices is slower at batch 128. Larger dictionaries cost weight memory. Accuracy relative to the original teacher remains imperfect and spiral accuracy remains around 86%. Fixed vs dynamic is partially confounded by different fitting partitions. The next experiment must isolate this.
+
+## Import audit
+
+All six recovered archive ZIPs passed CRC validation and were unpacked without modification of the experimental source/data. The original digits pilot was reconstructed and rerun. See generated benchmark tables and the archive audit for verification status. Verified counts: the Phase 1 authoritative audit contains 140 rows, the Phase 5 test count is 84,170 per method across seeds, and Phase 3 selected rank 64 in 17 of 20 runs. No claim of new GPU results, large-model results, retraining of all phases, or established novelty is made.

@@ -1,0 +1,10 @@
+xor 0
+xor 1
+xor 2
+xor 3
+xor 4
+tent 0
+tent 1
+tent 2
+tent 3
+tent 4

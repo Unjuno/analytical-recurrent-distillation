@@ -1,0 +1,2 @@
+# One-call depth pilot (historical)
+Original depth.zip contents: depth.py, scores.csv, summarize.py. Hierarchical XOR and the tent map depth-stress experiment. The student's single invocation was a mistaken restriction relative to the research proposal; these are exploratory negative controls. Run python depth.py > scores.csv and python summarize.py. NumPy FP64, five seeds. No trained recurrent experiment in this folder.

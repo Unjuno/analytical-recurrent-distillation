@@ -1,0 +1,25 @@
+# Reproducibility
+
+Archived experiment directories include their original files, measurements, and model weights. Some checkpoints are identical across phases and Git deduplicates identical blobs. The original pre-loop digits archive was not locatable during the import; its code was reconstructed from the original conversation and its result file rerun, explicitly recorded as such.
+
+## Environment
+
+Historical measurements were collected on single-threaded AMD EPYC 9V74 CPU containers reporting approximately 2.596 GHz. The smaller pilots used NumPy FP64; later experiments used PyTorch 2.16.0+cpu (as reported by those environments), NumPy 2.3.5, and scikit-learn 1.8.0. The Phase 1/2 fit scripts may use FP64 analysis with FP32 deployment. The PyTorch requirement is a compatible range; if the historical build is not distributable, record the actual installed version rather than substituting an unverified pin. Timing is host-dependent. No historical GPU timing is available.
+
+## Verify existing evidence
+
+Run `python tools/audit_archive.py` and `python tools/build_benchmarks.py` from the repository root after installing requirements-audit.txt. These scripts validate recorded predictions against CSV counts and generate tables using archived measurements. Neither is an independent retraining run.
+
+## Rerun (in disposable working directories)
+
+| Directory | Commands in that directory |
+|---|---|
+| pilot_digits | python dense.py > results.csv |
+| pilot_depth | python depth.py > scores.csv; python summarize.py |
+| phase01_recurrent | python run.py > progress.log; python run_staged.py > staged.log; python symbolic.py; python audit.py; python summarize.py; python oracle.py |
+| phase02_extraction | python train.py; python eval.py; python summary.py; python refine.py |
+| phase03_projection | python train.py; python evaluate.py; python check.py; python fair.py |
+| phase04_nonlinear | python experiment.py; python audit.py; python summary.py |
+| phase05_dynamic_routing | python test.py; python summary.py |
+
+Copy each directory outside the repository archival tree before running. Phase 4 training skips already present checkpoint paths. Phase 5 reuses Phase 4 teacher and fixed-routing checkpoint files included in its own directory. Phase 2 and Phase 5 summary scripts assume historical inputs. Test splits are regenerated from seeds; evidence files record the actual outputs. No model in the archive was trained with user data or fetched external model weights.
