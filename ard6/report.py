@@ -46,8 +46,8 @@ def report(root):
         w.writerow("task method batch metric mean median min max lo95 hi95".split())
         for key, rows in groups.items():
             assert sorted(r["seed"] for r in rows) == list(range(101, 106))
-            for k in list(rows[0])[4:]:
-                if k == "samples":
+            for k in rows[0]:
+                if k in ("samples", "task", "method", "seed", "batch"):
                     continue
                 x = np.array([r[k] for r in rows])
                 a = x.mean()
