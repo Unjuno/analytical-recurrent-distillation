@@ -23,3 +23,30 @@ Run `python tools/audit_archive.py` and `python tools/build_benchmarks.py` from 
 | phase05_dynamic_routing | python test.py; python summary.py |
 
 Copy each directory outside the repository archival tree before running. Phase 4 training skips already present checkpoint paths. Phase 5 reuses Phase 4 teacher and fixed-routing checkpoint files included in its own directory. Phase 2 and Phase 5 summary scripts assume historical inputs. Test splits are regenerated from seeds; evidence files record the actual outputs. No model in the archive was trained with user data or fetched external model weights.
+
+## Paired replication and Phase 6
+
+Use Python 3.12 at the repository root. The recorded CPU build is torch 2.16.0+cpu. Use a compatible release if unavailable and document deviations. The analysis figure used matplotlib 3.10.8. Reserve an idle CPU for timing.
+
+```bash
+python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e .
+bash tools/replay.sh runs/replay
+python -m ard6.train runs/new
+python -m ard6.bench runs/new runs/measure
+python -m ard6.report runs/measure
+python -m unittest discover -s tests
+python -m ard6.check
+```
+
+Use fresh paths. Replay logs include the pilot CSV on stdout. Review logs for failures. The unittest suite checks committed evidence. To check new Phase 6 output use the report command on that directory. The training command regenerates 15 checkpoint tuples (models, incremental stage seconds, held-out inputs and labels, gain indices). For example, after training:
+
+```python
+import torch
+from ard6.model import run
+models, _, x, _, _ = torch.load("runs/new/digits-101.pt", weights_only=True)
+torch.save(models["compose"], "runs/student.pt")
+print(run(torch.load("runs/student.pt", weights_only=True), x[:8]))
+```
+
+The student dictionary contains its own input layer and readout. Teacher inference is used offline for fitting, gain selection and evaluation. See [protocol and results](PHASE6.md) and [environment](../evidence/p6/environment.json). Earlier short pilots and Oracle rows are historical diagnostics only.

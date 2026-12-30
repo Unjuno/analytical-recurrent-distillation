@@ -33,3 +33,9 @@ Reuse Phase 4 teacher/data. Refit maps on pooled teacher states to allow each lo
 ## Import audit
 
 All six recovered archive ZIPs passed CRC validation and were unpacked without modification of the experimental source/data. The original digits pilot was reconstructed and rerun. See generated benchmark tables and the archive audit for verification status. Verified counts: the Phase 1 authoritative audit contains 140 rows, the Phase 5 test count is 84,170 per method across seeds, and Phase 3 selected rank 64 in 17 of 20 runs. No claim of new GPU results, large-model results, retraining of all phases, or established novelty is made.
+
+## Paired Phase 6 and replay
+
+Audited 262 files and 405 historical metric rows at f53f7cd. Replayed the dense diagnostic including its labeled offline Oracle, symbolic XOR/tent extraction, response grids, all four projection dimensions, and Phase 4/5 routing. All 285 replayed phase rows matched archived accuracy and agreement. Pilot counts matched separately. These are selected replays using saved teachers where applicable. Historical generic Phase 1 training, refinement sweeps and full historical teacher retraining were not repeated.
+
+Trained 15 fresh teachers and evaluated 780 paired CPU configurations. [Manuscript and error analysis](PHASE6.md) records the failed target and measurement definitions. No Phase 6 test outputs were used to choose models. The initial summary omitted full-test call averages due to positional slicing. Rebuilt it by field name from unchanged per-seed JSON. Retained low-rank failures. Transformer testing deferred pending resolution of depth and fidelity. No GPU available.

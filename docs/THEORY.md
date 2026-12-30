@@ -31,3 +31,13 @@ A constant shared affine loop can be fused fully in algebra; the two-step recurr
 ## Limitations and related fields
 
 System identification, model reduction, numerical analysis, recurrent networks, distillation, conditional computation and parallel scans are relevant. A targeted prior-art review is an open task. Phase 1 explicitly assigns task-specific families (GF(2) and scalar piecewise-linear). Phase 2 explicitly uses grid tables and interpolation. Later experiments explicitly assume affine operators in a projected space, with K-means routing. None demonstrates universal automatic discovery of analytic structure.
+
+## Phase 6 equations and ERROR CHECK
+
+Use row batches H of width 128 and P of shape 128 by 32 with orthonormal columns spanning the teacher head rows. Then HPPᵀWᵀ = HWᵀ in exact arithmetic. This identity protects the readout of a given state. It imposes no closure on projected dynamics. Fit K=1 or 4 residual operators by ridge regression of next minus current projected state on U=[HP,1] across the four transitions. The coefficient matrix is (UᵀU+0.01 I)⁻¹UᵀΔ of shape 33 by 32. The intercept is regularized too.
+
+In column notation Fᵢ(z)=Mᵢz+bᵢ. Pair index 4i+j stores MⱼMᵢ and Mⱼbᵢ+bⱼ by substitution. Two applications cover four predicted steps. A fixed gain g gives I+g(Mᵢ−I), gbᵢ before squaring. Exactness assumes fixed indices over the segment. Dynamic state-dependent decisions remain sequential. If local errors are bounded by εₜ on the visited states and indices match, the triangle inequality gives eₜ₊₁ ≤ ‖Mₜ‖eₜ+εₜ. A changed index introduces an additional operator discrepancy. A logit error below half the teacher margin in infinity norm suffices for a unique Top-1 to persist. Truncating the pair residual to rank eight minimizes Frobenius error under that rank constraint and provides no margin guarantee.
+
+The path objective uses hard argmax with straight-through softmax gradients. For teacher logits T and predicted logits L minimize CE(L,argmax T)+0.2 CE(L,softmax T)+4λ(1−p_hit). Here p_hit averages the products of adjacent categorical probabilities summed over the four most frequent training pairs. Each miss adds two base calls beyond a speculative cache call. Thus 4(1−p_hit) estimates extra calls for two pairs under independent sampling. λ is 0 or 0.25. This proxy ignores memory traffic and hard-routing bias.
+
+ERROR CHECK covers composition order and affine bias, two versus four calls, fallback, split index disjointness, archived metrics and agreement of raw predictions with reported scores. Numerical Top-1 equality on sampled inputs gives no guarantee outside the sample.

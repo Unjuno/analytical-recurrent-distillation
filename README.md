@@ -17,9 +17,11 @@ The name ARD is a working title. Novelty relative to related literature and appl
 
 All prior data, including negative results, are preserved. Read the [research log](docs/RESEARCH_LOG.md), [theory](docs/THEORY.md), [reproducibility guide](docs/REPRODUCIBILITY.md), and [roadmap](docs/ROADMAP.md). Historical benchmarks are exploratory measurements in particular CPU containers, not universal speedups. See [recorded benchmark tables](docs/BENCHMARKS.md), generated from the archived CSVs.
 
-## Next experiment
+## Phase 6 results
 
-Phase 6 will compare output-directed route learning, a cost-aware objective, sparse composition dictionaries and batched routing with a matched fixed-operator baseline. Keep recurrence in every proposed deployment path. Compare the original teacher, the uncomposed recurrent baseline, and the composed path separately. Only claim acceleration at comparable accuracy and report the weight and memory trade-offs.
+[Paper draft](docs/PHASE6.md) · [Reproduce](docs/REPRODUCIBILITY.md#paired-replication-and-phase-6) · [All measurements](evidence/p6) · [Archive replay](evidence/replay)
+
+Across five fresh seeds on each task, composing predicted pairs preserved sequence decisions. No student met all deployment goals. The composed student used two recurrent applications and six sequential affine transformations including routing, matching teacher depth. Two-spiral agreement remained below 90% even with cost-aware training. Next, address depth accounting, nonlinear fidelity and routing overhead before Transformer work.
 
 ## Quick verification
 
