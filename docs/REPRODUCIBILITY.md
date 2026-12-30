@@ -66,3 +66,5 @@ python -m ard6.check
 ```
 
 A checkpoint contains model dictionaries, training seconds, test inputs, test labels and validation count histories. For standalone deployment save only the desired model dictionary, then call `ard6.deep.forward(model, x)`. Each validation history entry holds two counts, agreement then accuracy, with accuracy in both fields for teachers. The first lexicographic maximum is retained. Run the report and verification commands on evidence/p6b to reproduce the tables without training.
+
+To regenerate the post hoc margin diagnostics, run `python -m ard6.margins evidence/p6b`.

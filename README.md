@@ -1,5 +1,9 @@
 # Analytical Recurrent Distillation (ARD)
 
+## Phase 6b update
+
+[Three shared nonlinear updates](docs/PHASE6B.md) met the paired deployment goals on shell and spiral against new ten-stage teachers. Digits failed the all-seed criterion. [Measurements](evidence/p6b) · [Reproduction](docs/REPRODUCIBILITY.md#phase-6b)
+
 Exploratory research on compressing the computation of trained deep neural networks into shared, recurrent signal transformations. The objective is to preserve a teacher's next decision (Top-1) while reducing model storage, sequential execution, arithmetic and measured latency. A shared parameter set may be executed repeatedly. Where the state evolution permits it, we accelerate several iterations using an amplified residual update or a composed operator, and allow hard nonlinear cases to use additional iterations.
 
 The name ARD is a working title. Novelty relative to related literature and applicability to language models have not yet been established.

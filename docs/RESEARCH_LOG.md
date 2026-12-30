@@ -39,3 +39,7 @@ All six recovered archive ZIPs passed CRC validation and were unpacked without m
 Audited 262 files and 405 historical metric rows at f53f7cd. Replayed the dense diagnostic including its labeled offline Oracle, symbolic XOR/tent extraction, response grids, all four projection dimensions, and Phase 4/5 routing. All 285 replayed phase rows matched archived accuracy and agreement. Pilot counts matched separately. These are selected replays using saved teachers where applicable. Historical generic Phase 1 training, refinement sweeps and full historical teacher retraining were not repeated.
 
 Trained 15 fresh teachers and evaluated 780 paired CPU configurations. [Manuscript and error analysis](PHASE6.md) records the failed target and measurement definitions. No Phase 6 test outputs were used to choose models. The initial summary omitted full-test call averages due to positional slicing. Rebuilt it by field name from unchanged per-seed JSON. Retained low-rank failures. Transformer testing deferred pending resolution of depth and fidelity. No GPU available.
+
+## Phase 6b
+
+Predeclared protocol in bc587e4. Ran five fresh seeds per task, 75 fitted models and 300 CPU measurements. Nonlinear recurrent students met all gates on shell and spiral against ten-stage teachers. No method passed every Digits seed. The [report](PHASE6B.md) covers matched shallow controls, paired uncertainty, post hoc margin diagnostics and limitations. No GPU or Transformer work was performed.
