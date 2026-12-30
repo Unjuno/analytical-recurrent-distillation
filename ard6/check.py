@@ -1,0 +1,45 @@
+import unittest
+from .model import compose, run, step, split
+from unittest.mock import patch
+import torch as t
+
+
+class Checks(unittest.TestCase):
+    def test_split(self):
+        for task in ("digits", "spiral", "shell"):
+            for seed in range(101, 106):
+                x, _, _, idx = split(task, seed)
+                self.assertEqual(
+                    sorted(i for group in idx for i in group), list(range(len(x)))
+                )
+
+    def test_composition(self):
+        t.manual_seed(4)
+        x = t.randn(20, 32)
+        B = (t.randn(4, 32, 32) * 0.1, t.randn(4, 32))
+        p = dict(
+            input=(t.eye(32), t.zeros(32)),
+            P=t.eye(32),
+            end=(t.eye(32), t.zeros(32)),
+            R=(t.randn(16, 32), t.randn(16)),
+        )
+        with patch("ard6.model.step", wraps=step) as fn:
+            y = run(dict(p, mode="sequence", bank=B), x)
+            self.assertEqual(fn.call_count, 4)
+            z = run(dict(p, mode="compose", bank=compose(*B)), x)
+            self.assertEqual(fn.call_count, 6)
+        t.testing.assert_close(y, z)
+        lookup = t.full((16,), -1)
+        lookup[:4] = t.arange(4)
+        q = dict(
+            p,
+            mode="dict",
+            bank=B,
+            cache=tuple(a[:4] for a in compose(*B)),
+            lookup=lookup,
+        )
+        t.testing.assert_close(run(q, x), y)
+
+
+if __name__ == "__main__":
+    unittest.main()
