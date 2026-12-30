@@ -28,3 +28,5 @@ Compress the computation of a trained deep neural network into shared recurrent 
 ## Next task
 
 See docs/ROADMAP.md. First establish fair Phase 6 output-directed route learning and cost-aware composition on the same three nonlinear tasks. Use fixed, dynamic, predicted, and composition variants with common projections and operators as controlled ablations. If these remain inaccurate, investigate more expressive but efficiently composable operators and stronger training or routing, and report results. Follow the user's subsequent research direction about Transformer experiments. No GPU access is assumed.
+
+Run Phase 6 from the checkout root with a fresh output directory. Keep paired seed-level data alongside summaries. Record the denominator for depth comparisons.
