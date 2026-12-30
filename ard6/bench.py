@@ -1,4 +1,5 @@
-from .model import run, now
+from .model import run as routed, now
+from .deep import forward
 from pathlib import Path
 import sys, io, json, weakref, platform
 import numpy as np
@@ -55,6 +56,8 @@ def metrics(l, y, ref, h, target):
 def measure(p, x, c):
     b, d = x.shape
     mode = p["mode"]
+    deep = "layers" in p
+    run = forward if deep else routed
     probe = Peak(p, x)
     with probe:
         run(p, x)
@@ -66,12 +69,15 @@ def measure(p, x, c):
         run(p, x)
         us.append((now() - start) * 1e6)
     router = []
-    for _ in range(11):
+    for _ in range(0 if deep else 11):
         clock = []
         run(p, x, clock=clock)
         router.append(sum(z - a for a, z in zip(clock[::2], clock[1::2])) * 1e6)
     calls = run(p, x, True)[2]
-    if mode == "teacher":
+    if deep:
+        mac = d * 128 + calls * 128**2 + 128 * c
+        depth = calls + 2
+    elif mode == "teacher":
         mac = d * 128 + 4 * 128**2 + 128 * c
         depth = 6
     else:
@@ -96,7 +102,7 @@ def measure(p, x, c):
         batch=b,
         us=float(np.median(us)),
         throughput=b * 1e6 / np.median(us),
-        router_us=float(np.median(router)),
+        router_us=float(np.median(router)) if router else 0.0,
         calls=calls,
         depth=depth,
         mac=mac,
@@ -136,8 +142,10 @@ def main(src, dest):
     for path in paths:
         task, s = path.stem.split("-")
         models, times, x, y, choice = t.load(path, weights_only=True)
+        deep = "layers" in models["teacher"]
+        run = forward if deep else routed
         ref, h, _ = run(models["teacher"], x, True)
-        target = h @ models["single"]["P"]
+        target = h if deep else h @ models["single"]["P"]
         raw = {"y": y.numpy()}
         rows = []
         for name, p in models.items():
@@ -161,7 +169,16 @@ def main(src, dest):
         np.savez_compressed(root / (path.stem + ".npz"), **raw)
         (root / (path.stem + ".json")).write_text(
             json.dumps(
-                dict(seconds=times, gain_indices=choice, rows=rows), allow_nan=False
+                dict(
+                    seconds=times,
+                    rows=rows,
+                    **(
+                        {"validation_counts": choice}
+                        if deep
+                        else {"gain_indices": choice}
+                    ),
+                ),
+                allow_nan=False,
             )
         )
         print(path, flush=True)

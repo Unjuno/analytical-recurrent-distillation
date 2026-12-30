@@ -1,5 +1,7 @@
 # Roadmap and next Codex Cloud tasks
 
+Phase 6b met the joint targets on shell and spiral with deeper teachers. Next test training-only margin weighting against equal-budget interpolation on fresh Digits splits. Keep Transformer evaluation on hold. See [results](PHASE6B.md).
+
 The [first paired study](PHASE6.md) failed the combined target. Prioritize feasible end-to-end depth, frozen-route grouped execution and nonlinear fidelity before the Transformer stages. The following checklist tracks the wider research agenda.
 
 ## Phase 6: output-directed routing and dictionary compression
