@@ -18,3 +18,5 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: python -m compileall -q experiments tools tests
       - run: python tools/build_benchmarks.py && git diff --exit-code -- docs/BENCHMARKS.md
+      - run: python -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python -m ard6.check
