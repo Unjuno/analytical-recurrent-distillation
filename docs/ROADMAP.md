@@ -1,5 +1,7 @@
 # Roadmap and next Codex Cloud tasks
 
+The [first paired study](PHASE6.md) failed the combined target. Prioritize feasible end-to-end depth, frozen-route grouped execution and nonlinear fidelity before the Transformer stages. The following checklist tracks the wider research agenda.
+
 ## Phase 6: output-directed routing and dictionary compression
 
 1. Run the archive audit and verify the Phase 4/5 checkpoints. Record the environment. Preserve old results so new timing records do not silently replace historical ones.

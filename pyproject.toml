@@ -1,0 +1,8 @@
+[project]
+name = "ard6"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["torch>=2.6,<3","numpy==2.3.5","scikit-learn==1.8.0","matplotlib>=3.9"]
+
+[tool.setuptools.packages.find]
+include = ["ard6*", "experiments.phase05_dynamic_routing*"]
