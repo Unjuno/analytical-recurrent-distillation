@@ -1,4 +1,5 @@
 import unittest
+from .deep import forward
 from .model import compose, run, step, split
 from unittest.mock import patch
 import torch as t
@@ -7,11 +8,21 @@ import torch as t
 class Checks(unittest.TestCase):
     def test_split(self):
         for task in ("digits", "spiral", "shell"):
-            for seed in range(101, 106):
+            for seed in [*range(101, 106), *range(201, 206)]:
                 x, _, _, idx = split(task, seed)
                 self.assertEqual(
                     sorted(i for group in idx for i in group), list(range(len(x)))
                 )
+
+    def test_shared_block(self):
+        x = t.ones(2, 4)
+        layers = [(t.eye(4), t.zeros(4)) for _ in range(3)]
+        with patch("ard6.deep.F.linear", wraps=t.nn.functional.linear) as linear:
+            logits = forward(dict(layers=layers, calls=3), x)
+            self.assertEqual(linear.call_count, 5)
+            for call in linear.call_args_list[1:4]:
+                self.assertIs(call.args[1], layers[1][0])
+        t.testing.assert_close(logits, x * 1.25**3)
 
     def test_composition(self):
         t.manual_seed(4)

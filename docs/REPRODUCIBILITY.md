@@ -50,3 +50,19 @@ print(run(torch.load("runs/student.pt", weights_only=True), x[:8]))
 ```
 
 The student dictionary contains its own input layer and readout. Teacher inference is used offline for fitting, gain selection and evaluation. See [protocol and results](PHASE6.md) and [environment](../evidence/p6/environment.json). Earlier short pilots and Oracle rows are historical diagnostics only.
+
+## Phase 6b
+
+Use the same CPU dependencies as Phase 6. Start with two unused paths. Commands below are sequential. The recorded run trained one process per task concurrently, then benchmarked serially after all workers finished. Training wall times include contention.
+
+```bash
+for task in digits shell spiral; do
+  python -m ard6.deep runs/deep-new "$task" || exit 1
+done
+python -m ard6.bench runs/deep-new runs/deep-measure
+python -m ard6.report runs/deep-measure
+python -m ard6.verify_deep runs/deep-measure
+python -m ard6.check
+```
+
+A checkpoint contains model dictionaries, training seconds, test inputs, test labels and validation count histories. For standalone deployment save only the desired model dictionary, then call `ard6.deep.forward(model, x)`. Each validation history entry holds two counts, agreement then accuracy, with accuracy in both fields for teachers. The first lexicographic maximum is retained. Run the report and verification commands on evidence/p6b to reproduce the tables without training.
