@@ -5,6 +5,7 @@ import hashlib
 import json
 from itertools import combinations
 from pathlib import Path
+from time import perf_counter
 
 import torch as t
 from torch.nn import functional as F
@@ -15,6 +16,7 @@ from .gpt2_generation_gate import generate
 from .gpt2_matched_routing import load_student
 from .gpt2_pilot import PROMPTS, anchored_six_boundaries
 from .gpt2_state_probes import compare
+from .gpt2_suffix_sensitivity import suffix
 from .gpt2_update_placement import fit_budgets, generate_cases, restore
 
 STUDENT_BOUNDARIES = (2, 3, 4, 5)
@@ -39,7 +41,53 @@ def reference(teacher, tokens):
     return t.cat(logits), aligned, t.cat(final)
 
 
-def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary=False):
+def training_directions(model, tokens, reference_logits, targets, scale):
+    started = perf_counter()
+    directions, initial_mse, initial_projection = [], [], []
+    for batch, reference, target in zip(
+        tokens.split(4), reference_logits.split(4), targets.split(4), strict=True
+    ):
+        with t.no_grad():
+            original = model(batch[:, :-1], output_hidden_states=True, use_cache=False)
+            point = original.hidden_states[5].detach().requires_grad_(True)
+            winner = reference[:, -1].argmax(-1)
+            top = original.logits[:, -1].topk(2).indices
+            rival = t.where(top[:, 0] == winner, top[:, 1], top[:, 0])
+        logits = suffix(model, point)
+        t.testing.assert_close(logits, original.logits, atol=4e-4, rtol=5e-5)
+        pair = logits[:, -1].gather(-1, t.stack((winner, rival), dim=-1))
+        gradient = t.autograd.grad((pair[:, 0] - pair[:, 1]).sum(), point)[0]
+        direction = F.normalize(gradient.flatten(1), dim=1).reshape_as(gradient)
+        error = point.detach() - target
+        directions.append(direction)
+        initial_projection.append((error * direction).sum(dim=(1, 2)).square())
+        initial_mse.append(error.square().mean(dim=(1, 2)) / scale)
+    mse = t.cat(initial_mse).mean()
+    projected = t.cat(initial_projection).mean()
+    assert t.isfinite(projected) and projected > 0
+    return (
+        t.cat(directions),
+        mse / projected,
+        {
+            "windows": len(tokens),
+            "anchor_nmse": float(mse),
+            "anchor_projection_mse": float(projected),
+            "projection_multiplier": float(mse / projected),
+            "seconds": perf_counter() - started,
+        },
+    )
+
+
+def run(
+    source,
+    corpus,
+    weights,
+    output,
+    seed,
+    fixed_step=False,
+    latest_boundary=False,
+    directional=False,
+):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -95,17 +143,30 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
                     scales,
                 )
             ]
+            if directional:
+                result["last_token_agreement"] = float(
+                    (out.logits[:, -1].argmax(-1) == test_ref[:, -1].argmax(-1))
+                    .float()
+                    .mean()
+                )
             result["generation"] = generate_cases(model, groups, expected)
             return result
 
     base = load_student(source, weights).requires_grad_(False)
     results = {"baseline": evaluate(base)}
     results["baseline"]["fit"] = None
+    if directional:
+        directions, multiplier, calibration = training_directions(
+            base, data["train"], train_ref, train_aligned[-1], scales[-1]
+        )
     del base
     objectives = {"output": (), "trajectory": tuple(range(len(scales)))}
     if latest_boundary:
         objectives["latest"] = (len(scales) - 1,)
         assert fixed_step
+
+    if directional:
+        objectives = {"latest": (3,), "directional": (3,)}
 
     def fit_arm(arm, supervised):
         model = load_student(source, weights).requires_grad_(False)
@@ -126,6 +187,13 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
             return out.logits
 
         def auxiliary(ix):
+            if arm == "directional":
+                error = captured[5] - train_aligned[-1][ix]
+                return (
+                    0.25
+                    * multiplier
+                    * (error * directions[ix]).sum(dim=(1, 2)).square().mean()
+                )
             return (
                 0.25
                 * t.stack(
@@ -150,6 +218,8 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
         if fixed_step:
             terminal = [p.detach().clone() for p in params]
             snapshots.append((f"{arm}_step24", terminal, 24))
+        if directional:
+            snapshots = snapshots[-1:]
         evaluated = {}
         for name, selected_values, step in snapshots:
             if step not in evaluated:
@@ -195,6 +265,8 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
         "expected": expected,
         "results": results,
     }
+    if directional:
+        rec["calibration"] = calibration
     if latest_boundary:
         rec["supervision"] = {
             arm: [STUDENT_BOUNDARIES[i] for i in indices]
@@ -212,7 +284,10 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=int)
     parser.add_argument("--fixed-step", action="store_true")
     parser.add_argument("--latest-boundary", action="store_true")
+    parser.add_argument("--directional", action="store_true")
     args = parser.parse_args()
+    if args.directional and (not args.fixed_step or args.latest_boundary):
+        parser.error("--directional requires --fixed-step alone")
     if args.latest_boundary and not args.fixed_step:
         parser.error("--latest-boundary requires --fixed-step")
     t.set_num_threads(1)
@@ -227,4 +302,5 @@ if __name__ == "__main__":
         args.seed,
         args.fixed_step,
         args.latest_boundary,
+        args.directional,
     )
