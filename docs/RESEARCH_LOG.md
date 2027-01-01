@@ -95,3 +95,7 @@ Uncalibrated mean-initialized, step-bias control met all gates in 5/5 fresh Digi
 ## Transformer FFN pilot
 
 Started after the Phase 6n five-split Dense confirmation. The frozen-attention synthetic retrieval pilot matched every teacher decision with three applications of a shared FFN. Scope is a single contextual front end with an eight-FFN teacher stack and includes a depth-matched untied baseline. No latency or cache measurements yet. [Protocol and results](PHASE7_FFN.md).
+
+## Transformer resource and attention pilots
+
+The regenerated FFN pilot measured lower CPU latency and estimated peak tensor bytes on all paired cases. Including attention products, depth fell by 47.6%. Subsequently, shared two-stage causal attention matched all synthetic retrieval predictions from the four-stage teacher, with half its cached tensor bytes and exact cached/full Top-1 across token positions. [FFN](PHASE7_FFN.md) and [attention](PHASE7_ATTENTION.md) reports give definitions and limits.
