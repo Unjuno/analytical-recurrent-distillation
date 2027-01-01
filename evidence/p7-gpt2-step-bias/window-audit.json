@@ -1,0 +1,67 @@
+[
+  {
+    "seed": 2001,
+    "hashes": {
+      "train": "09f827996dab8a41aeb7109fa2f1e6d554de018595bf66d0be3b3a370a9cff84",
+      "val": "08cc4307801ddcaa09366e25b5cd2fca9a9ed558d700d7a3999e8c89b2f2742d",
+      "test": "206eeffe28b81066cbed5415eebaa4e8971662a603bf72d42c35a486c053990a"
+    },
+    "exact_cross_partition_duplicates": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    }
+  },
+  {
+    "seed": 2002,
+    "hashes": {
+      "train": "8ba738d79714adfdf69169df9cd86c51df03f87b7b7af970799f405b48a3d3f0",
+      "val": "6f8fa4592e77874dda656d2cd3f445e6340e67c0335999e162dd237aedcb05d8",
+      "test": "66f83d60055a53d2681f54e7e41092489c294b47bb6729f77b72990f93b1c728"
+    },
+    "exact_cross_partition_duplicates": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    }
+  },
+  {
+    "seed": 2003,
+    "hashes": {
+      "train": "b429400082d9c8fe1fa03c43d89146af857585699c2cb550054dd426db3487bd",
+      "val": "28a2ff106c307ef1bae70d5d16dc67a261316f3200bd5b6f200436e9e12b0447",
+      "test": "5615deab258020267e4ea510d52925ef64763961269bd0626a87db8e89b6a5bd"
+    },
+    "exact_cross_partition_duplicates": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    }
+  },
+  {
+    "seed": 2004,
+    "hashes": {
+      "train": "332e55374ebd7490e0af43aa1c0d9c71191a27c13ab144c73ec8f18ee165ea72",
+      "val": "2bd07802418faf2500cbd17cdf4ebd7ffcc20fc67f570b16e252bebfe94a8ee9",
+      "test": "e536a736dcac7f3c657a99db169ded82a3be5f2c30a16f20bc7bc1669557980b"
+    },
+    "exact_cross_partition_duplicates": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    }
+  },
+  {
+    "seed": 2005,
+    "hashes": {
+      "train": "f8c5f164cebbd0912f2dd43ac9a1f4332c07362ec7ef36b70f31e99e3de4aa8e",
+      "val": "985dedf2cbe43738f6e25f6604b1ee27ff34be4adc9271a6fdfd0473bf9bbfe6",
+      "test": "bb48b9a2e8078de68ff1a0f734189f7ed9998331b171e050584bf748cab27276"
+    },
+    "exact_cross_partition_duplicates": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    }
+  }
+]
