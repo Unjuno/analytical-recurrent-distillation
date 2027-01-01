@@ -46,7 +46,14 @@ PROMPTS = (
 )
 
 
-def paired_stage(teacher, shared, calls, anchored=False):
+def anchored_six_boundaries(early_span):
+    if early_span not in (4, 5):
+        raise ValueError("expected an early span of four or five teacher blocks")
+    split = 1 + early_span
+    return (1, 1 + (early_span + 1) // 2, split, split + (11 - split + 1) // 2, 11)
+
+
+def paired_stage(teacher, shared, calls, anchored=False, early_span=5):
     if calls not in (6, 8, 12):
         raise ValueError("expected 6, 8, or 12 calls")
     if anchored and (not shared or calls not in (6, 8)):
@@ -71,7 +78,11 @@ def paired_stage(teacher, shared, calls, anchored=False):
             model.transformer.h[stage].load_state_dict(
                 teacher.transformer.h[stage].state_dict()
             )
-        groups = [(1, 6), (6, 11)] if calls == 6 else [(1, 4), (4, 8), (8, 11)]
+        if calls == 6:
+            start, split, end = anchored_six_boundaries(early_span)[::2]
+            groups = [(start, split), (split, end)]
+        else:
+            groups = [(1, 4), (4, 8), (8, 11)]
     else:
         groups = [(span * group, span * (group + 1)) for group in range(calls // 2)]
     for group, (start, end) in enumerate(groups):
