@@ -235,3 +235,7 @@ At the same 393,216 training parameters, splitting the update across readout and
 ## GPT-2 factorial middle-update exposure
 
 On five fresh split seeds, expanding the candidate pool from 32 to 128 or the horizon from 12 to 24 yielded uncertain teacher Top-1 effects. The largest condition averaged 26.46% and saw only 36.2 distinct windows at its selected checkpoints. More updates at the larger pool lowered teacher KL on all five splits while lowering the mean greedy prefix on the fixed hand-written prompts. The next comparison should control how many distinct windows the optimizer actually sees, using without-replacement and repeated schedules at the same update count, to isolate diversity from longer optimization. [Protocol and results](PHASE7_GPT2_MIDDLE_EXPOSURE.md).
+
+## GPT-2 novel versus repeated training windows
+
+After an identical 12-update prefix, replace the repeated 24-window schedule with 24 fresh windows at equal optimizer exposure. The novel branch averaged 26.09% teacher Top-1 versus 25.10% with repetition, with a paired interval crossing zero. Its mean WikiText greedy prefix increased by 0.108 tokens, while the hand-written prompt comparison remained uncertain. Both arms retained exact cache/full Top-1 on all tested decisions. A follow-up will hold the novel-window schedule fixed and compare corpus histories with student-generated histories in the second half, targeting generation without introducing test-time teacher access. [Protocol and results](PHASE7_GPT2_WINDOW_DIVERSITY.md).

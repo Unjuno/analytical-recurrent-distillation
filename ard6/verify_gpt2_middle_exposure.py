@@ -10,15 +10,17 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, prior):
+def verify(root, prior, diversity=False):
     prior_test = {
         h
-        for file in prior.glob("30*.json")
+        for file in prior.glob("3[01]*.json")
         for h in json.loads(file.read_text())["windows"]["test"]
     }
     rows, seen = [], set()
     digest = None
-    for seed in range(3101, 3106):
+    start = 3201 if diversity else 3101
+    groups = ("repeat", "novel") if diversity else ("pool32", "pool128")
+    for seed in range(start, start + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
         digest = digest or rec["checkpoint"]
@@ -36,20 +38,33 @@ def verify(root, prior):
         arms = rec["results"]
         assert set(arms) == {
             "baseline",
-            "pool32_steps12",
-            "pool32_steps24",
-            "pool128_steps12",
-            "pool128_steps24",
+            *(f"{g}_steps{n}" for g in groups for n in (12, 24)),
         }
-        zero = arms["pool32_steps12"]["fit"]["validation"][0]
-        for size in (32, 128):
-            short = arms[f"pool{size}_steps12"]["fit"]
-            long = arms[f"pool{size}_steps24"]["fit"]
+        zero = arms[f"{groups[0]}_steps12"]["fit"]["validation"][0]
+        for group in groups:
+            short = arms[f"{group}_steps12"]["fit"]
+            long = arms[f"{group}_steps24"]["fit"]
             assert short["draws"] == long["draws"][:12]
             assert short["validation"] == long["validation"][:5]
+        if diversity:
+            re, no = (arms[f"{g}_steps24"]["fit"]["draws"] for g in groups)
+            assert re[:12] == no[:12]
+            first = {i for batch in re[:12] for i in batch}
+            repeat = {i for batch in re[12:] for i in batch}
+            novel = {i for batch in no[12:] for i in batch}
+            assert (
+                len(first) == len(novel) == 24 and first == repeat and not first & novel
+            )
+            assert len({parts["train"][i] for i in first | novel}) == 48
+            early_a, early_b = (arms[f"{g}_steps12"] for g in groups)
+            assert early_a["fit"]["validation"] == early_b["fit"]["validation"]
+            assert early_a["fit"]["selected"] == early_b["fit"]["selected"]
+            assert all(early_a[x] == early_b[x] for x in ("ids", "rank", "generation"))
         for name, arm in arms.items():
             if name != "baseline":
-                pool, budget = map(int, name.removeprefix("pool").split("_steps"))
+                group, n = name.split("_steps")
+                budget = int(n)
+                pool = 128 if diversity else int(group.removeprefix("pool"))
                 fit = arm["fit"]
                 trace = fit["validation"]
                 draws = fit["draws"]
@@ -106,30 +121,46 @@ def verify(root, prior):
                 row[f"{name}_{group}_prefix"] = mean(values)
                 row[f"{name}_{group}_cache_matches"] = cache
         for key in ("agreement", "top100", "kl", "nll", "wiki_prefix", "hand_prefix"):
-            d12 = row[f"pool128_steps12_{key}"] - row[f"pool32_steps12_{key}"]
-            d24 = row[f"pool128_steps24_{key}"] - row[f"pool32_steps24_{key}"]
-            for size in (32, 128):
-                row[f"steps_effect_pool{size}_{key}"] = (
-                    row[f"pool{size}_steps24_{key}"] - row[f"pool{size}_steps12_{key}"]
-                )
-            row[f"pool_effect_steps12_{key}"] = d12
-            row[f"pool_effect_steps24_{key}"] = d24
-            row[f"interaction_{key}"] = d24 - d12
+            group_a, group_b = groups
+            d12 = row[f"{group_b}_steps12_{key}"] - row[f"{group_a}_steps12_{key}"]
+            d24 = row[f"{group_b}_steps24_{key}"] - row[f"{group_a}_steps24_{key}"]
+            if diversity:
+                row[f"novel_minus_repeat_{key}"] = d24
+                for group in groups:
+                    row[f"long_minus_short_{group}_{key}"] = (
+                        row[f"{group}_steps24_{key}"] - row[f"{group}_steps12_{key}"]
+                    )
+            else:
+                for group in groups:
+                    row[f"steps_effect_{group}_{key}"] = (
+                        row[f"{group}_steps24_{key}"] - row[f"{group}_steps12_{key}"]
+                    )
+                row[f"pool_effect_steps12_{key}"] = d12
+                row[f"pool_effect_steps24_{key}"] = d24
+                row[f"interaction_{key}"] = d24 - d12
         rows.append(row)
     write_summary(root, "paired", rows)
     return rows
 
 
-def plot(root, rows):
+def plot(root, rows, diversity=False):
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.5), layout="constrained", sharey=True)
-    for pool, ax in zip((32, 128), axes, strict=True):
+    panels = (
+        (("repeat", "Repeat the first 24 windows"), ("novel", "Use 24 new windows"))
+        if diversity
+        else (
+            ("pool32", "32 training windows available"),
+            ("pool128", "128 training windows available"),
+        )
+    )
+    for (group, title), ax in zip(panels, axes, strict=True):
         for row in rows:
-            values = [100 * row[f"pool{pool}_steps{n}_agreement"] for n in (12, 24)]
+            values = [100 * row[f"{group}_steps{n}_agreement"] for n in (12, 24)]
             ax.plot((12, 24), values, "o-", alpha=0.7)
         ax.set(
-            title=f"{pool} training windows available",
+            title=title,
             xticks=(12, 24),
             xlabel="Update budget",
         )
@@ -143,5 +174,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("prior", type=Path)
+    parser.add_argument("--diversity", action="store_true")
     args = parser.parse_args()
-    plot(args.root, verify(args.root, args.prior))
+    plot(args.root, verify(args.root, args.prior, args.diversity), args.diversity)
