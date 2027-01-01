@@ -13,7 +13,7 @@ from .gpt2_e2e import train_logits
 from .gpt2_pilot import PROMPTS, decode, paired_stage
 
 
-def run(source, corpus, output, seed, weights_path, calls=6, anchored=False):
+def run(source, corpus, output, seed, weights_path, calls=6, anchored=False, steps=12):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -59,7 +59,7 @@ def run(source, corpus, output, seed, weights_path, calls=6, anchored=False):
         targets[1],
         True,
         seed,
-        12,
+        steps,
         hard=True,
         offset=offset,
     )
@@ -89,6 +89,7 @@ def run(source, corpus, output, seed, weights_path, calls=6, anchored=False):
             dict(
                 seed=seed,
                 calls=calls,
+                steps=steps,
                 anchored=anchored,
                 local=local,
                 trained=trained,
@@ -109,7 +110,10 @@ if __name__ == "__main__":
     parser.add_argument("--weights", type=Path)
     parser.add_argument("--calls", type=int, choices=(6, 8), default=6)
     parser.add_argument("--anchored", action="store_true")
+    parser.add_argument("--steps", type=int, default=12)
     args = parser.parse_args()
+    if args.steps < 0:
+        parser.error("steps must be nonnegative")
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
@@ -122,4 +126,5 @@ if __name__ == "__main__":
         args.weights,
         args.calls,
         args.anchored,
+        args.steps,
     )
