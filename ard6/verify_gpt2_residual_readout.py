@@ -17,6 +17,7 @@ def verify(root, earlier):
     }
     rows = []
     digest = None
+    seen_test = set()
     for seed in range(2301, 2306):
         record = json.loads((root / f"{seed}.json").read_text())
         assert record["seed"] == seed
@@ -29,6 +30,11 @@ def verify(root, earlier):
         n = 16 * len(parts["test"])
         assert len(labels) == len(actual) == n
         arms = record["results"]
+        assert set(arms) == {"baseline", "middle", "final"}
+        assert (
+            arms["middle"]["fit"]["validation"][0]
+            == arms["final"]["fit"]["validation"][0]
+        )
         baseline = arms["baseline"]
         missing = [i for i, rank in enumerate(baseline["rank"]) if rank > 100]
         present = [i for i, rank in enumerate(baseline["rank"]) if rank <= 100]
@@ -36,7 +42,9 @@ def verify(root, earlier):
             seed=seed,
             baseline_missing=len(missing),
             prior_test_overlap=len(set(parts["test"]) & earlier_tests),
+            within_study_test_overlap=len(set(parts["test"]) & seen_test),
         )
+        seen_test.update(parts["test"])
         for name, arm in arms.items():
             if name != "baseline":
                 fit = arm["fit"]
@@ -55,6 +63,11 @@ def verify(root, earlier):
                     == min(ridge["validation"], key=lambda r: r["mse"])["penalty"]
                 )
                 row[f"{name}_alpha"] = fit["alpha"]
+                if fit["alpha"] == 0:
+                    assert (
+                        arm["ids"] == baseline["ids"]
+                        and arm["rank"] == baseline["rank"]
+                    )
             ids, ranks = arm["ids"], arm["rank"]
             assert len(ids) == len(ranks) == n
             assert all(
