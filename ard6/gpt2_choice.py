@@ -26,6 +26,7 @@ def run(
     train_windows=32,
     early_span=5,
     allocation=None,
+    rank=16,
 ):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -81,10 +82,21 @@ def run(
         .eval()
         .requires_grad_(False)
     )
+    local_training = []
     for group in range((calls - 2 * offset) // 2):
         t.manual_seed(seed + group)
-        fit_pair(
-            model, group, *cache, True, seed, 24, offset=offset, allocation=allocation
+        local_training.append(
+            fit_pair(
+                model,
+                group,
+                *cache,
+                True,
+                seed,
+                24,
+                offset=offset,
+                allocation=allocation,
+                rank=rank,
+            )
         )
     local = score(model, targets[2], test)
     t.manual_seed(seed + 5000)
@@ -99,6 +111,7 @@ def run(
         seed,
         steps,
         hard=True,
+        rank=rank,
         offset=offset,
         allocation=allocation,
     )
@@ -132,6 +145,8 @@ def run(
                 train_windows=train_windows,
                 early_span=early_span,
                 allocation=allocation,
+                adapter_rank=rank,
+                local_training=local_training,
                 teacher_boundaries=boundaries,
                 window_hashes={
                     name: sha256(v.numpy().tobytes()).hexdigest()
@@ -166,7 +181,10 @@ if __name__ == "__main__":
     parser.add_argument("--train-windows", type=int, default=32)
     parser.add_argument("--early-span", type=int, choices=(4, 5), default=5)
     parser.add_argument("--early-three", action="store_true")
+    parser.add_argument("--adapter-rank", type=int, default=16)
     args = parser.parse_args()
+    if args.adapter_rank < 1:
+        parser.error("--adapter-rank must be positive")
     if args.early_three and not (args.calls == 6 and args.anchored):
         parser.error("--early-three requires anchored six-call mode")
     if args.early_span != 5 and not (args.calls == 6 and args.anchored):
@@ -191,4 +209,5 @@ if __name__ == "__main__":
         args.train_windows,
         args.early_span,
         (3, 1) if args.early_three else None,
+        args.adapter_rank,
     )

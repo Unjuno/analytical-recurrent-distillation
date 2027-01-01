@@ -33,6 +33,7 @@ def train_logits(
     hard=False,
     offset=0,
     allocation=None,
+    rank=16,
 ):
     """Train new factors over actual student trajectories, then fuse for inference."""
     adapters = []
@@ -40,7 +41,9 @@ def train_logits(
     cursor = offset
     for count in counts:
         adapters.extend(
-            attach_adapters(model.transformer.h[cursor : cursor + count], shared)
+            attach_adapters(
+                model.transformer.h[cursor : cursor + count], shared, rank=rank
+            )
         )
         cursor += count
     params = [p for p in model.parameters() if p.requires_grad]
