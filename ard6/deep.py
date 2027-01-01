@@ -7,11 +7,13 @@ from pathlib import Path
 from time import perf_counter
 
 
-def forward(p, x, trace=False):
+def forward(p, x, trace=False, states=None):
     layers = p["layers"]
     h = F.linear(x, *layers[0]).relu()
     for i in range(p["calls"]):
         h = h + 0.25 * F.linear(h, *layers[1 + i % (len(layers) - 2)]).relu()
+        if states is not None:
+            states.append(h)
     logits = F.linear(h, *layers[-1])
     return (logits, h, p["calls"]) if trace else logits
 
@@ -25,6 +27,7 @@ def train(
     mixture=False,
     local=False,
     hybrid=False,
+    trajectory=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -44,6 +47,8 @@ def train(
         modes = ("teacher", "random_segment", "pixel_noise", "translation")
     if hybrid:
         modes = ("teacher", "translation", "translation_label25", "translation_label50")
+    if trajectory:
+        modes = ("teacher", "translation", "translation_final", "translation_path")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -94,6 +99,8 @@ def train(
                     "translation",
                     "translation_label25",
                     "translation_label50",
+                    "translation_final",
+                    "translation_path",
                 )
                 if segment:
                     low = u
@@ -125,12 +132,16 @@ def train(
                             mid = F.grid_sample(
                                 images, grid, align_corners=False
                             ).flatten(1)
-                        mid_logits = forward(models["teacher"], mid)
+                        teacher_states = [] if trajectory else None
+                        mid_logits = forward(
+                            models["teacher"], mid, states=teacher_states
+                        )
                         same = (mid_logits.argmax(1) == origin)[:, None]
                         low = t.where(use_bisection & same, mid, low)
                         high = t.where(use_bisection & ~same, mid, high)
                     u = t.cat([u, mid])
-                out = forward(p, u)
+                student_states = [] if trajectory and not teacher else None
+                out = forward(p, u, states=student_states)
                 if teacher or mode == "labels":
                     loss = F.cross_entropy(out, Y[idx])
                 else:
@@ -159,6 +170,21 @@ def train(
                         ) / 2
                     else:
                         loss = losses.mean()
+                if trajectory and not teacher:
+                    pairs = [
+                        (student_states[j][len(idx) :], teacher_states[k])
+                        for j, k in zip((0, 1, 2), (2, 4, 7))
+                    ]
+                    errors = t.stack(
+                        [
+                            (a - b).square().mean() / b.square().mean().clamp_min(1e-6)
+                            for a, b in pairs
+                        ]
+                    )
+                    if mode == "translation_final":
+                        loss = loss + errors[-1]
+                    elif mode == "translation_path":
+                        loss = loss + errors.mean()
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -195,11 +221,14 @@ if __name__ == "__main__":
     root.mkdir(parents=True, exist_ok=True)
     boundary = "--boundary" in sys.argv
     mixture = "--mixture" in sys.argv
-    hybrid = "--hybrid" in sys.argv
+    trajectory = "--trajectory" in sys.argv
+    hybrid = "--hybrid" in sys.argv or trajectory
     local = "--local" in sys.argv or hybrid
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(701, 706)
+        range(801, 806)
+        if trajectory
+        else range(701, 706)
         if hybrid
         else range(601, 606)
         if local
@@ -227,6 +256,7 @@ if __name__ == "__main__":
                     mixture,
                     local,
                     hybrid,
+                    trajectory,
                 ),
                 f,
             )
