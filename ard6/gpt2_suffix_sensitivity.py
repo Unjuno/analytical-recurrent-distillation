@@ -12,6 +12,19 @@ from .gpt2_distill import windows
 from .gpt2_matched_routing import load_student
 
 
+def suffix(student, states):
+    length = states.size(1)
+    future = t.ones((length, length), dtype=t.bool).triu(1)
+    mask = t.zeros((length, length), dtype=states.dtype).masked_fill(
+        future, t.finfo(states.dtype).min
+    )
+    block = student.transformer.h[-1](
+        states, attention_mask=mask[None, None], use_cache=False
+    )
+    hidden = block[0] if isinstance(block, tuple) else block
+    return student.lm_head(student.transformer.ln_f(hidden))
+
+
 def run(source, corpus, weights, output, seed):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -24,18 +37,6 @@ def run(source, corpus, weights, output, seed):
     student = load_student(source, weights).requires_grad_(False)
     rows = windows(corpus, tokenizer, "test", seed + 20000, 24)
     hashes = [hashlib.sha256(row.numpy().tobytes()).hexdigest() for row in rows]
-
-    def suffix(states):
-        length = states.size(1)
-        future = t.ones((length, length), dtype=t.bool).triu(1)
-        mask = t.zeros((length, length), dtype=states.dtype).masked_fill(
-            future, t.finfo(states.dtype).min
-        )
-        block = student.transformer.h[-1](
-            states, attention_mask=mask[None, None], use_cache=False
-        )
-        hidden = block[0] if isinstance(block, tuple) else block
-        return student.lm_head(student.transformer.ln_f(hidden))
 
     decisions = []
     for batch in rows.split(4):
@@ -56,7 +57,7 @@ def run(source, corpus, weights, output, seed):
             return pair[:, 0] - pair[:, 1]
 
         point = student_states.detach().requires_grad_(True)
-        replay = suffix(point)
+        replay = suffix(student, point)
         t.testing.assert_close(replay, start.logits, atol=4e-4, rtol=5e-5)
         gradient = t.autograd.grad(margin(replay).sum(), point)[0]
         with t.no_grad():
@@ -91,10 +92,10 @@ def run(source, corpus, weights, output, seed):
             for name, logits in (
                 ("teacher", target.logits),
                 ("baseline", start.logits),
-                ("swap", suffix(teacher_states)),
-                ("parallel", suffix(student_states + parallel)),
-                ("equal_norm", suffix(student_states + control)),
-                ("equal_error", suffix(student_states + matched_error)),
+                ("swap", suffix(student, teacher_states)),
+                ("parallel", suffix(student, student_states + parallel)),
+                ("equal_norm", suffix(student, student_states + control)),
+                ("equal_error", suffix(student, student_states + matched_error)),
             ):
                 metrics[f"{name}_margin"] = margin(logits)
                 metrics[f"{name}_winner"] = logits[:, -1].argmax(-1)

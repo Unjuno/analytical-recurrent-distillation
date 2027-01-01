@@ -11,15 +11,24 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, previous, fixed=False, latest=False, additional_previous=()):
+def verify(
+    root, previous, fixed=False, latest=False, additional_previous=(), directional=False
+):
     earlier = {
         h
         for directory in (previous, *additional_previous)
         for p in directory.glob("3[456]*.json" if latest else "3[45]*.json")
         for h in json.loads(p.read_text())["windows"]["test"]
     }
+    if directional:
+        for directory in (previous, *additional_previous):
+            for path in directory.glob("3[78]*.json"):
+                prior = json.loads(path.read_text())
+                earlier.update(
+                    prior["hashes"] if "hashes" in prior else prior["windows"]["test"]
+                )
     rows, seen, digest = [], set(), None
-    start = 3701 if latest else 3601 if fixed else 3501
+    start = 3901 if directional else 3701 if latest else 3601 if fixed else 3501
     for seed in range(start, start + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
@@ -54,7 +63,21 @@ def verify(root, previous, fixed=False, latest=False, additional_previous=()):
             }
             assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
             names.add("latest")
-        if fixed:
+        if directional:
+            objectives = ["latest_step24", "directional_step24"]
+            names = {"baseline", *objectives}
+            assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
+            calibration = rec["calibration"]
+            assert calibration["windows"] == 48
+            assert all(math.isfinite(x) and x > 0 for x in calibration.values())
+            assert math.isclose(
+                calibration["anchor_projection_mse"]
+                * calibration["projection_multiplier"],
+                calibration["anchor_nmse"],
+                rel_tol=2e-7,
+            )
+            row.update(calibration)
+        elif fixed:
             names.update(f"{arm}_step24" for arm in objectives)
             for arm in objectives:
                 selected = arms[arm]["fit"]
@@ -65,7 +88,7 @@ def verify(root, previous, fixed=False, latest=False, additional_previous=()):
         assert set(arms) == names
         for arm in objectives[1:]:
             assert (
-                arms["output"]["fit"]["validation"][0]
+                arms[objectives[0]]["fit"]["validation"][0]
                 == arms[arm]["fit"]["validation"][0]
             )
         labels, actual = rec["teacher"], rec["actual"]
@@ -97,6 +120,13 @@ def verify(root, previous, fixed=False, latest=False, additional_previous=()):
             row[f"{name}_agreement"] = mean(
                 a == b for a, b in zip(arm["ids"], labels, strict=True)
             )
+            if directional:
+                last = mean(
+                    a == b
+                    for a, b in zip(arm["ids"][15::16], labels[15::16], strict=True)
+                )
+                assert math.isclose(last, arm["last_token_agreement"], abs_tol=1e-7)
+                row[f"{name}_last_token_agreement"] = last
             row[f"{name}_accuracy"] = mean(
                 a == b for a, b in zip(arm["ids"], actual, strict=True)
             )
@@ -123,24 +153,40 @@ def verify(root, previous, fixed=False, latest=False, additional_previous=()):
                     cache += item["cache_matches"]
                 row[f"{name}_{group}_prefix"] = mean(values)
                 row[f"{name}_{group}_cache_matches"] = cache
-        for key in (
-            "agreement",
-            "top100",
-            "kl",
-            "nll",
-            "trajectory_nmse",
-            "wiki_prefix",
-            "hand_prefix",
-        ):
-            row[f"trajectory_minus_output_{key}"] = (
-                row[f"trajectory_{key}"] - row[f"output_{key}"]
-            )
-            if fixed:
-                gap = row[f"trajectory_step24_{key}"] - row[f"output_step24_{key}"]
-                row[f"fixed_trajectory_minus_output_{key}"] = gap
-                row[f"selected_minus_fixed_effect_{key}"] = (
-                    row[f"trajectory_minus_output_{key}"] - gap
+        if directional:
+            for metric in (
+                "agreement",
+                "last_token_agreement",
+                "accuracy",
+                "top100",
+                "kl",
+                "nll",
+                "call5_nmse",
+                "wiki_prefix",
+                "hand_prefix",
+            ):
+                row[f"directional_minus_latest_{metric}"] = (
+                    row[f"directional_step24_{metric}"] - row[f"latest_step24_{metric}"]
                 )
+        else:
+            for key in (
+                "agreement",
+                "top100",
+                "kl",
+                "nll",
+                "trajectory_nmse",
+                "wiki_prefix",
+                "hand_prefix",
+            ):
+                row[f"trajectory_minus_output_{key}"] = (
+                    row[f"trajectory_{key}"] - row[f"output_{key}"]
+                )
+                if fixed:
+                    gap = row[f"trajectory_step24_{key}"] - row[f"output_step24_{key}"]
+                    row[f"fixed_trajectory_minus_output_{key}"] = gap
+                    row[f"selected_minus_fixed_effect_{key}"] = (
+                        row[f"trajectory_minus_output_{key}"] - gap
+                    )
         if latest:
             for metric in (
                 "agreement",
@@ -163,7 +209,7 @@ def verify(root, previous, fixed=False, latest=False, additional_previous=()):
     return rows
 
 
-def plot(root, rows, fixed=False, latest=False):
+def plot(root, rows, fixed=False, latest=False, directional=False):
     suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
 
@@ -176,6 +222,12 @@ def plot(root, rows, fixed=False, latest=False):
     ]
     if latest:
         series.append(("latest_step24", "Latest only"))
+    if directional:
+        series = [
+            ("baseline", "Frozen"),
+            ("latest_step24", "MSE"),
+            ("directional_step24", "Directional"),
+        ]
     positions = range(len(series))
     for name, label in series:
         axes[0].plot(
@@ -211,7 +263,10 @@ if __name__ == "__main__":
     parser.add_argument("--fixed-step", action="store_true")
     parser.add_argument("--latest-boundary", action="store_true")
     parser.add_argument("--additional-previous", type=Path, action="append", default=[])
+    parser.add_argument("--directional", action="store_true")
     args = parser.parse_args()
+    if args.directional and (not args.fixed_step or args.latest_boundary):
+        parser.error("--directional requires --fixed-step alone")
     if args.latest_boundary and not args.fixed_step:
         parser.error("--latest-boundary requires --fixed-step")
     rows = verify(
@@ -220,5 +275,6 @@ if __name__ == "__main__":
         args.fixed_step,
         args.latest_boundary,
         args.additional_previous,
+        args.directional,
     )
-    plot(args.root, rows, args.fixed_step, args.latest_boundary)
+    plot(args.root, rows, args.fixed_step, args.latest_boundary, args.directional)
