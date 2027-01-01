@@ -231,3 +231,7 @@ At 393,216 trainable parameters per arm, folded updates to the shared middle blo
 ## GPT-2 split update budget
 
 At the same 393,216 training parameters, splitting the update across readout and shared middle yielded 24.58% teacher Top-1, versus 24.32% for readout and 23.75% for middle on the same five exploratory splits. Paired intervals against both controls span zero. The split arm lost 2.71 pp of candidate coverage relative to middle in a paired comparison, with a loss in every split. All 870 cached/full choices agreed in the split arm. A subsequent test should hold the middle placement fixed and expand training exposure on fresh splits to test whether limited data and updates explain its low Top-1. [Protocol and results](PHASE7_GPT2_SPLIT_BUDGET.md).
+
+## GPT-2 factorial middle-update exposure
+
+On five fresh split seeds, expanding the candidate pool from 32 to 128 or the horizon from 12 to 24 yielded uncertain teacher Top-1 effects. The largest condition averaged 26.46% and saw only 36.2 distinct windows at its selected checkpoints. More updates at the larger pool lowered teacher KL on all five splits while lowering the mean greedy prefix on the fixed hand-written prompts. The next comparison should control how many distinct windows the optimizer actually sees, using without-replacement and repeated schedules at the same update count, to isolate diversity from longer optimization. [Protocol and results](PHASE7_GPT2_MIDDLE_EXPOSURE.md).
