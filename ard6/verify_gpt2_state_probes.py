@@ -33,6 +33,9 @@ def verify(root, earlier):
         missing = [
             i for i, rank in enumerate(results["baseline"]["rank"]) if rank > 100
         ]
+        present = [
+            i for i, rank in enumerate(results["baseline"]["rank"]) if rank <= 100
+        ]
         row = dict(
             seed=seed,
             baseline_missing=len(missing),
@@ -67,6 +70,13 @@ def verify(root, earlier):
             row[f"{stage}_missing_recovered1"] = sum(
                 ids[i] == labels[i] for i in missing
             ) / len(missing)
+            row[f"{stage}_present_retained100"] = sum(
+                ranks[i] <= 100 for i in present
+            ) / len(present)
+        for stage in ("middle", "late", "final"):
+            row[f"{stage}_minus_baseline_top100"] = (
+                row[f"{stage}_top100"] - row["baseline_top100"]
+            )
         for stage in ("middle", "late"):
             for key in ("agreement", "top100", "missing_recovered100"):
                 row[f"{stage}_minus_final_{key}"] = (
