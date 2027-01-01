@@ -15,3 +15,7 @@ done
 python -m ard6.verify_gpt2_output_readout \
   runs/gpt2-output-readout-new evidence/p7-gpt2-hidden-routing
 ```
+
+## Execution record
+
+The first launch of each seed stopped at the output loss: the fixed head tensor was created in inference mode and PyTorch rejected saving it for backward. The corrected code clones that head outside inference mode before optimization, retaining its values and keeping it frozen. The five first-launch logs are preserved. These launches produced no held-out outcomes.

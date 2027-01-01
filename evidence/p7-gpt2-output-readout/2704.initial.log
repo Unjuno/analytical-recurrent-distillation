@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/ard/ard6/gpt2_output_readout.py", line 134, in <module>
+    run(args.source, args.corpus, args.weights, args.output, args.seed)
+  File "/workspace/ard/ard6/gpt2_output_readout.py", line 70, in run
+    fw, fb, history = fit(
+                      ^^^^
+  File "/workspace/ard/ard6/gpt2_output_readout.py", line 48, in fit
+    F.linear(hidden, head), F.linear(y, head).softmax(-1)
+    ^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Inference tensors cannot be saved for backward. Please do not use Tensors created in inference mode in computation tracked by autograd. To work around this, you can make a clone to get a normal tensor and use it in autograd, or use `torch.no_grad()` instead of `torch.inference_mode()`.
