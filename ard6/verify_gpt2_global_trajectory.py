@@ -256,7 +256,11 @@ def verify(
                 - row["directional_step24_full_window_agreement"]
             )
         if full_middle:
-            for arm in ("full_low", "full_high"):
+            for arm, comparator in (
+                ("full_low", "adapter"),
+                ("full_high", "adapter"),
+                ("full_high", "full_low"),
+            ):
                 for metric in (
                     "agreement",
                     "full_window_agreement",
@@ -273,8 +277,9 @@ def verify(
                     "validation_agreement",
                     "validation_kl",
                 ):
-                    row[f"{arm}_minus_adapter_{metric}"] = (
-                        row[f"{arm}_step24_{metric}"] - row[f"adapter_step24_{metric}"]
+                    row[f"{arm}_minus_{comparator}_{metric}"] = (
+                        row[f"{arm}_step24_{metric}"]
+                        - row[f"{comparator}_step24_{metric}"]
                     )
         elif directional:
             for metric in (
