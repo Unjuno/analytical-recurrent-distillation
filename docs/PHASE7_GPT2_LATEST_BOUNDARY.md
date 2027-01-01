@@ -28,3 +28,7 @@ Let (h_s,h_tinmathbb{R}^{768}) be the paired hidden states of one token at stude
 le L|h_s-h_t|_2+|f_s(h_t)-f_t(h_t)|_infty.
 ]
 The second term includes map differences and the differing context held fixed for each suffix. If the left side is strictly below half of the teacher's logit margin, the teacher argmax is preserved. This is a sufficient per-token condition. The study measures a mean normalized state error and does not estimate either term as a per-token bound. The experiment separately audits decision agreement rather than using reduced MSE to infer it. Greedy continuation is also evaluated separately because divergent history can change both suffix maps.
+
+## Execution environment
+
+Linux CPU on AMD EPYC 9V74, Python 3.12.14, PyTorch 2.16.0+cpu and Transformers 4.57.6. Eager attention and float32 were used. Each process used one PyTorch intra-op thread and set OMP and MKL to one thread. Five seeds ran concurrently within a four-CPU cgroup quota, so fit time includes contention. The guest did not expose CPU frequency through cpufreq. CUDA was unavailable. No timed inference warmup or measurement loop was used in this ablation.
