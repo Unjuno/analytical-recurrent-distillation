@@ -1,0 +1,888 @@
+{
+  "checkpoint_sha256": "09d725c6f86fbfe968baa1dbced1c5ca75f5f3070868e974fe1e7a71a46b249f",
+  "torch": "2.16.0+cpu",
+  "rows": [
+    {
+      "seed": 2801,
+      "model": "student",
+      "calls": 6,
+      "parameters": 67736832,
+      "agreement": 0.21875,
+      "nll": 7.358435153961182,
+      "kl": 2.3430140018463135,
+      "relative_state_mse": [
+        0.0,
+        0.15978796780109406,
+        0.18138034641742706,
+        0.16214676201343536
+      ],
+      "test_hash": "510c9722962949a4e245e8ac917105e6b8863b4a8cd88a8df68805ab0aa5c813"
+    },
+    {
+      "seed": 2801,
+      "model": "restore_early",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.3619791567325592,
+      "nll": 6.280731678009033,
+      "kl": 1.3144469261169434,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.015586495399475098,
+        0.14811086654663086
+      ],
+      "test_hash": "510c9722962949a4e245e8ac917105e6b8863b4a8cd88a8df68805ab0aa5c813"
+    },
+    {
+      "seed": 2801,
+      "model": "restore_late",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.2005208283662796,
+      "nll": 7.843286514282227,
+      "kl": 3.087135076522827,
+      "relative_state_mse": [
+        0.0,
+        0.15978796780109406,
+        0.17288483679294586,
+        0.13030217587947845
+      ],
+      "test_hash": "510c9722962949a4e245e8ac917105e6b8863b4a8cd88a8df68805ab0aa5c813"
+    },
+    {
+      "seed": 2801,
+      "model": "teacher",
+      "calls": 12,
+      "parameters": 124439808,
+      "agreement": 1.0,
+      "nll": 5.25314474105835,
+      "kl": 7.70126629134893e-09,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "test_hash": "510c9722962949a4e245e8ac917105e6b8863b4a8cd88a8df68805ab0aa5c813"
+    },
+    {
+      "seed": 2802,
+      "model": "student",
+      "calls": 6,
+      "parameters": 67736832,
+      "agreement": 0.1848958283662796,
+      "nll": 7.207644939422607,
+      "kl": 2.533552408218384,
+      "relative_state_mse": [
+        0.0,
+        0.16781647503376007,
+        0.18888577818870544,
+        0.1994258612394333
+      ],
+      "test_hash": "3c1bcada02ee565ce152d3fc8d275cfaf60ddabfa7a31f8233d9ae3403a5d618"
+    },
+    {
+      "seed": 2802,
+      "model": "restore_early",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.3098958432674408,
+      "nll": 6.15412712097168,
+      "kl": 1.4592558145523071,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.01588859036564827,
+        0.1643880009651184
+      ],
+      "test_hash": "3c1bcada02ee565ce152d3fc8d275cfaf60ddabfa7a31f8233d9ae3403a5d618"
+    },
+    {
+      "seed": 2802,
+      "model": "restore_late",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.1744791716337204,
+      "nll": 7.704359531402588,
+      "kl": 3.262993574142456,
+      "relative_state_mse": [
+        0.0,
+        0.16781647503376007,
+        0.17822548747062683,
+        0.1259581595659256
+      ],
+      "test_hash": "3c1bcada02ee565ce152d3fc8d275cfaf60ddabfa7a31f8233d9ae3403a5d618"
+    },
+    {
+      "seed": 2802,
+      "model": "teacher",
+      "calls": 12,
+      "parameters": 124439808,
+      "agreement": 1.0,
+      "nll": 4.813718795776367,
+      "kl": 4.235748196634859e-09,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "test_hash": "3c1bcada02ee565ce152d3fc8d275cfaf60ddabfa7a31f8233d9ae3403a5d618"
+    },
+    {
+      "seed": 2803,
+      "model": "student",
+      "calls": 6,
+      "parameters": 67736832,
+      "agreement": 0.2109375,
+      "nll": 7.357306003570557,
+      "kl": 2.353372097015381,
+      "relative_state_mse": [
+        0.0,
+        0.16406680643558502,
+        0.18356484174728394,
+        0.19156114757061005
+      ],
+      "test_hash": "4fba39ef03fc14ec928d0a1934d65715114fd37c7cc5154cc10467eb9aadc3e5"
+    },
+    {
+      "seed": 2803,
+      "model": "restore_early",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.3385416567325592,
+      "nll": 6.426029682159424,
+      "kl": 1.3764324188232422,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.015539858490228653,
+        0.1456729769706726
+      ],
+      "test_hash": "4fba39ef03fc14ec928d0a1934d65715114fd37c7cc5154cc10467eb9aadc3e5"
+    },
+    {
+      "seed": 2803,
+      "model": "restore_late",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.1822916716337204,
+      "nll": 7.812442779541016,
+      "kl": 2.9736697673797607,
+      "relative_state_mse": [
+        0.0,
+        0.16406680643558502,
+        0.1754693239927292,
+        0.12296216934919357
+      ],
+      "test_hash": "4fba39ef03fc14ec928d0a1934d65715114fd37c7cc5154cc10467eb9aadc3e5"
+    },
+    {
+      "seed": 2803,
+      "model": "teacher",
+      "calls": 12,
+      "parameters": 124439808,
+      "agreement": 1.0,
+      "nll": 5.2731194496154785,
+      "kl": 2.2523853893119394e-09,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "test_hash": "4fba39ef03fc14ec928d0a1934d65715114fd37c7cc5154cc10467eb9aadc3e5"
+    },
+    {
+      "seed": 2804,
+      "model": "student",
+      "calls": 6,
+      "parameters": 67736832,
+      "agreement": 0.2604166567325592,
+      "nll": 7.476694107055664,
+      "kl": 2.3806939125061035,
+      "relative_state_mse": [
+        0.0,
+        0.16301561892032623,
+        0.18428310751914978,
+        0.1734745055437088
+      ],
+      "test_hash": "506b9448245de2f30221284ec3d4048631f89aa344028dfa18a6dc4e228c4f83"
+    },
+    {
+      "seed": 2804,
+      "model": "restore_early",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.3671875,
+      "nll": 6.3483967781066895,
+      "kl": 1.323663353919983,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.015350617468357086,
+        0.14805909991264343
+      ],
+      "test_hash": "506b9448245de2f30221284ec3d4048631f89aa344028dfa18a6dc4e228c4f83"
+    },
+    {
+      "seed": 2804,
+      "model": "restore_late",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.2369791716337204,
+      "nll": 7.649332523345947,
+      "kl": 2.9591610431671143,
+      "relative_state_mse": [
+        0.0,
+        0.16301561892032623,
+        0.17404291033744812,
+        0.11062870919704437
+      ],
+      "test_hash": "506b9448245de2f30221284ec3d4048631f89aa344028dfa18a6dc4e228c4f83"
+    },
+    {
+      "seed": 2804,
+      "model": "teacher",
+      "calls": 12,
+      "parameters": 124439808,
+      "agreement": 1.0,
+      "nll": 5.269381999969482,
+      "kl": -3.4466836051905148e-09,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "test_hash": "506b9448245de2f30221284ec3d4048631f89aa344028dfa18a6dc4e228c4f83"
+    },
+    {
+      "seed": 2805,
+      "model": "student",
+      "calls": 6,
+      "parameters": 67736832,
+      "agreement": 0.2760416567325592,
+      "nll": 7.472799777984619,
+      "kl": 2.2358930110931396,
+      "relative_state_mse": [
+        0.0,
+        0.16146379709243774,
+        0.18072734773159027,
+        0.17427437007427216
+      ],
+      "test_hash": "68db619c8a656c8c446a5ceb6ccb015430f64b9b680fc686d399c01a9e90a60f"
+    },
+    {
+      "seed": 2805,
+      "model": "restore_early",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.3776041567325592,
+      "nll": 6.445831775665283,
+      "kl": 1.2404444217681885,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.014829481020569801,
+        0.14331087470054626
+      ],
+      "test_hash": "68db619c8a656c8c446a5ceb6ccb015430f64b9b680fc686d399c01a9e90a60f"
+    },
+    {
+      "seed": 2805,
+      "model": "restore_late",
+      "calls": 9,
+      "parameters": 96088320,
+      "agreement": 0.2291666716337204,
+      "nll": 7.801563262939453,
+      "kl": 2.893650770187378,
+      "relative_state_mse": [
+        0.0,
+        0.16146379709243774,
+        0.17306074500083923,
+        0.12735620141029358
+      ],
+      "test_hash": "68db619c8a656c8c446a5ceb6ccb015430f64b9b680fc686d399c01a9e90a60f"
+    },
+    {
+      "seed": 2805,
+      "model": "teacher",
+      "calls": 12,
+      "parameters": 124439808,
+      "agreement": 1.0,
+      "nll": 5.394739151000977,
+      "kl": 4.792665819763897e-09,
+      "relative_state_mse": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "test_hash": "68db619c8a656c8c446a5ceb6ccb015430f64b9b680fc686d399c01a9e90a60f"
+    }
+  ],
+  "generation": [
+    {
+      "group": 0,
+      "model": "student",
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066,
+        11,
+        290
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995,
+        11,
+        290
+      ],
+      "cache_error": 0.0001678466796875,
+      "cache_agreement": 8,
+      "cache_bytes": 479232
+    },
+    {
+      "group": 0,
+      "model": "restore_early",
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066,
+        11,
+        290
+      ],
+      "tokens": [
+        262,
+        4141,
+        11,
+        262,
+        4141,
+        11,
+        262,
+        4141
+      ],
+      "cache_error": 0.0001373291015625,
+      "cache_agreement": 8,
+      "cache_bytes": 718848
+    },
+    {
+      "group": 0,
+      "model": "restore_late",
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066,
+        11,
+        290
+      ],
+      "tokens": [
+        262,
+        717,
+        286,
+        262,
+        717,
+        286,
+        262,
+        717
+      ],
+      "cache_error": 0.0001068115234375,
+      "cache_agreement": 8,
+      "cache_bytes": 718848
+    },
+    {
+      "group": 0,
+      "model": "teacher",
+      "prefix": 8,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066,
+        11,
+        290
+      ],
+      "tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066,
+        11,
+        290
+      ],
+      "cache_error": 0.00014495849609375,
+      "cache_agreement": 8,
+      "cache_bytes": 958464
+    },
+    {
+      "group": 1,
+      "model": "student",
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399,
+        2271,
+        373
+      ],
+      "tokens": [
+        11,
+        290,
+        262,
+        262,
+        262,
+        262,
+        262,
+        262
+      ],
+      "cache_error": 8.0108642578125e-05,
+      "cache_agreement": 8,
+      "cache_bytes": 589824
+    },
+    {
+      "group": 1,
+      "model": "restore_early",
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399,
+        2271,
+        373
+      ],
+      "tokens": [
+        11,
+        262,
+        717,
+        286,
+        262,
+        717,
+        11,
+        262
+      ],
+      "cache_error": 0.00014495849609375,
+      "cache_agreement": 8,
+      "cache_bytes": 884736
+    },
+    {
+      "group": 1,
+      "model": "restore_late",
+      "prefix": 0,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399,
+        2271,
+        373
+      ],
+      "tokens": [
+        286,
+        262,
+        717,
+        286,
+        262,
+        717,
+        326,
+        262
+      ],
+      "cache_error": 0.00011444091796875,
+      "cache_agreement": 8,
+      "cache_bytes": 884736
+    },
+    {
+      "group": 1,
+      "model": "teacher",
+      "prefix": 8,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399,
+        2271,
+        373
+      ],
+      "tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399,
+        2271,
+        373
+      ],
+      "cache_error": 0.00012969970703125,
+      "cache_agreement": 8,
+      "cache_bytes": 1179648
+    },
+    {
+      "group": 2,
+      "model": "student",
+      "prefix": 2,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257,
+        9403,
+        326
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_error": 0.00011444091796875,
+      "cache_agreement": 8,
+      "cache_bytes": 552960
+    },
+    {
+      "group": 2,
+      "model": "restore_early",
+      "prefix": 3,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257,
+        9403,
+        326
+      ],
+      "tokens": [
+        198,
+        198,
+        464,
+        717,
+        11,
+        262,
+        717,
+        11
+      ],
+      "cache_error": 0.00014495849609375,
+      "cache_agreement": 8,
+      "cache_bytes": 829440
+    },
+    {
+      "group": 2,
+      "model": "restore_late",
+      "prefix": 2,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257,
+        9403,
+        326
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_error": 0.000125885009765625,
+      "cache_agreement": 8,
+      "cache_bytes": 829440
+    },
+    {
+      "group": 2,
+      "model": "teacher",
+      "prefix": 8,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257,
+        9403,
+        326
+      ],
+      "tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257,
+        9403,
+        326
+      ],
+      "cache_error": 0.0003662109375,
+      "cache_agreement": 8,
+      "cache_bytes": 1105920
+    },
+    {
+      "group": 3,
+      "model": "student",
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198,
+        4299,
+        751
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_error": 0.000125885009765625,
+      "cache_agreement": 8,
+      "cache_bytes": 737280
+    },
+    {
+      "group": 3,
+      "model": "restore_early",
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198,
+        4299,
+        751
+      ],
+      "tokens": [
+        198,
+        198,
+        464,
+        717,
+        11,
+        262,
+        262,
+        262
+      ],
+      "cache_error": 0.0001373291015625,
+      "cache_agreement": 8,
+      "cache_bytes": 1105920
+    },
+    {
+      "group": 3,
+      "model": "restore_late",
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198,
+        4299,
+        751
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_error": 0.0001659393310546875,
+      "cache_agreement": 8,
+      "cache_bytes": 1105920
+    },
+    {
+      "group": 3,
+      "model": "teacher",
+      "prefix": 8,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198,
+        4299,
+        751
+      ],
+      "tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198,
+        4299,
+        751
+      ],
+      "cache_error": 0.000274658203125,
+      "cache_agreement": 8,
+      "cache_bytes": 1474560
+    },
+    {
+      "group": 4,
+      "model": "student",
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307,
+        257,
+        21743
+      ],
+      "tokens": [
+        262,
+        262,
+        262,
+        262,
+        262,
+        262,
+        262,
+        262
+      ],
+      "cache_error": 0.0001373291015625,
+      "cache_agreement": 8,
+      "cache_bytes": 479232
+    },
+    {
+      "group": 4,
+      "model": "restore_early",
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307,
+        257,
+        21743
+      ],
+      "tokens": [
+        262,
+        366,
+        1169,
+        717,
+        640,
+        262,
+        717,
+        640
+      ],
+      "cache_error": 0.000152587890625,
+      "cache_agreement": 8,
+      "cache_bytes": 718848
+    },
+    {
+      "group": 4,
+      "model": "restore_late",
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307,
+        257,
+        21743
+      ],
+      "tokens": [
+        262,
+        9591,
+        286,
+        262,
+        9591,
+        286,
+        262,
+        9591
+      ],
+      "cache_error": 0.00011444091796875,
+      "cache_agreement": 8,
+      "cache_bytes": 718848
+    },
+    {
+      "group": 4,
+      "model": "teacher",
+      "prefix": 8,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307,
+        257,
+        21743
+      ],
+      "tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307,
+        257,
+        21743
+      ],
+      "cache_error": 0.0001678466796875,
+      "cache_agreement": 8,
+      "cache_bytes": 958464
+    }
+  ]
+}

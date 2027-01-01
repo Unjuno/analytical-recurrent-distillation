@@ -139,3 +139,7 @@ Expanded the 48-update six-call student's train pool from 32 to 128 windows. The
 ## GPT-2 fixed student-rollout supervision
 
 At fixed updates, replacing corpus suffixes with starting-student greedy continuations improved teacher agreement on separately generated rollout suffixes by 8.33 pp. Corpus agreement did not improve and free generation matched the teacher for fewer tokens on average. The comparison uses five optimization seeds with the same one starting checkpoint. [Protocol and results](PHASE7_GPT2_ROLLOUT.md).
+
+## GPT-2 fixed-weight early/late span restoration
+
+On five new input-window sets for one trained checkpoint, restoring the early teacher span improved agreement by 12.08 pp. Restoring the late span in isolation reduced agreement by 2.55 pp. Restoring both reproduces the teacher, showing strong interaction. These teacher-containing hybrids are diagnostics only. [Protocol and results](PHASE7_GPT2_SPLICE.md).
