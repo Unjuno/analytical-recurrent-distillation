@@ -57,6 +57,10 @@ def summarize(root):
             "translation_match_step",
             "translation_hinge_step",
         )
+    calibration = (root / "digits-1401.json").exists()
+    if calibration:
+        seeds = range(1401, 1406)
+        methods = ("translation_mean_init_step", "calibrate_logits", "calibrate_hidden")
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
@@ -102,6 +106,7 @@ def summarize(root):
         or freeze
         or step_bias
         or ranking
+        or calibration
         else [(methods[-1], b) for b in methods[:2]]
     )
     if freeze or step_bias:
