@@ -35,7 +35,10 @@ def benchmark(
     shared8_weights=None,
     anchor8_weights=None,
     anchor6_weights=None,
+    input_modulation_fit=None,
 ):
+    if input_modulation_fit is not None and anchor6_weights is None:
+        raise ValueError("input modulation requires anchored six-call weights")
     destination.mkdir(parents=True)
     teacher = GPT2LMHeadModel.from_pretrained(
         source, local_files_only=True, attn_implementation="eager"
@@ -75,6 +78,23 @@ def benchmark(
             del models["untied6"]
         if shared_weights is None:
             models.pop("shared6", None)
+    modulation_metadata = {}
+    if input_modulation_fit is not None:
+        from .gpt2_step_bias import add_biases
+
+        with input_modulation_fit.open("rb") as stream:
+            raw = stream.read()
+        fit = json.loads(raw)
+        if fit["checkpoint"] != anchor6_digest:
+            raise ValueError("fit and checkpoint hashes differ")
+        model = copy.deepcopy(models["anchor6"])
+        bias = add_biases(model, alternating=False, input_dependent=True)
+        bias.copy_(t.tensor(fit["results"]["modulated"]["training"]["bias"]))
+        models["modulated6"] = model
+        modulation_metadata = dict(
+            input_modulation_fit_sha256=hashlib.sha256(raw).hexdigest(),
+            input_modulation_seed=fit["seed"],
+        )
     payloads = {}
     for name, model in models.items():
         with tempfile.NamedTemporaryFile() as stream:
@@ -156,6 +176,13 @@ def benchmark(
                         macs_per_sequence=macs,
                         nominal_flops_per_sequence=2 * macs,
                         block_calls=depth,
+                        **(
+                            dict(
+                                modulation_elements_per_sequence=4 * query_count * width
+                            )
+                            if name == "modulated6"
+                            else {}
+                        ),
                         peak_tensor_estimate=weights + pre_cache + peak.peak,
                     )
                 )
@@ -192,6 +219,7 @@ def benchmark(
                 anchor8_sha256=anchor8_digest,
                 anchor6_checkpoint=anchor6_weights.name if anchor6_weights else None,
                 anchor6_sha256=anchor6_digest,
+                **modulation_metadata,
             ),
             indent=2,
         )
@@ -247,6 +275,7 @@ if __name__ == "__main__":
     parser.add_argument("--shared8-weights", type=Path)
     parser.add_argument("--anchor8-weights", type=Path)
     parser.add_argument("--anchor6-weights", type=Path)
+    parser.add_argument("--input-modulation-fit", type=Path)
     parser.add_argument("--length", type=int, default=16)
     parser.add_argument("--repeats", type=int, default=7)
     args = parser.parse_args()
@@ -263,4 +292,5 @@ if __name__ == "__main__":
         args.shared8_weights,
         args.anchor8_weights,
         args.anchor6_weights,
+        args.input_modulation_fit,
     )
