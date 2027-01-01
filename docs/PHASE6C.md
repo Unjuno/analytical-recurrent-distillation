@@ -1,0 +1,3 @@
+# Phase 6c
+
+On Digits seeds 301–305 compare uniform interpolation, margin-weighted interpolation, interpolation toward the nearest training example of a different teacher class, and their combination. All four recurrent variants use the same initialization, updates, number of teacher queries and number of mixed inputs. The shallow control uses the Phase 6b budget. Weights are proportional to 1 + 4 exp(−margin/2), normalized within batch. Neighbors and margins use training inputs only. Checkpoints are selected on validation agreement. The Phase 6b gates apply to each seed and batch. New splits draw from the same finite Digits corpus.

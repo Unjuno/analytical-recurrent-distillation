@@ -138,7 +138,7 @@ def main(src, dest):
     )
     (root / "environment.json").write_text(json.dumps(env, indent=2))
     paths = sorted(Path(src).glob("*.pt"))
-    assert len(paths) == 15
+    assert len(paths) in (5, 15)
     for path in paths:
         task, s = path.stem.split("-")
         models, times, x, y, choice = t.load(path, weights_only=True)

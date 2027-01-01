@@ -8,7 +8,9 @@ import matplotlib.pyplot as plt
 def report(root):
     groups = defaultdict(list)
     deep = (root / "digits-201.json").exists()
-    first = 201 if deep else 101
+    boundary = (root / "digits-301.json").exists()
+    deep = deep or boundary
+    first = 301 if boundary else 201 if deep else 101
     for f in sorted(root.glob("*-*.json")):
         data = json.loads(f.read_text())
         rows = data["rows"]
@@ -43,7 +45,7 @@ def report(root):
                     and r["file_bytes"] < ref["file_bytes"]
                 )
                 groups[r["task"], m, b].append(r)
-    assert len(groups) == (60 if deep else 156)
+    assert len(groups) == (24 if boundary else 60 if deep else 156)
     with (root / "summary.csv").open("w") as out:
         w = csv.writer(out, lineterminator="\n")
         w.writerow("task method batch metric mean median min max lo95 hi95".split())
