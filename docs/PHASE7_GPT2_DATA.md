@@ -13,3 +13,15 @@ done
 ```
 
 Add `--weights runs/gpt2-data-budget/1701-anchor6-128.pt` when regenerating seed 1701 for the reload check. The comparison checkpoint is the saved seed-1701 48-update weight from [the fixed-data experiment](PHASE7_GPT2_BUDGET.md). [Pinned model and WikiText-2 checksums](PHASE7_GPT2_DISTILL.md).
+
+Recompute the summaries and additional holdouts with:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_data \
+  evidence/p7-gpt2-data-budget evidence/p7-gpt2-budget --reload \
+  runs/gpt2-source runs/wikitext2 runs/gpt2-budget/1701-anchor6-48.pt \
+  runs/gpt2-data-budget/1701-anchor6-128.pt
+python -m ard6.plot_gpt2_data evidence/p7-gpt2-data-budget
+```
+
+The reload check also verifies the original test predictions from both stored checkpoints. Additional sets are disjoint by exact token sequence from each other and from all original test windows, with 24 windows per set. This does not guarantee independence of natural-language content across windows. Timing fields in the training records are concurrent wall times for global updates and do not include offline preparation.
