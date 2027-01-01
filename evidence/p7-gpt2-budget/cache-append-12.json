@@ -1,0 +1,60 @@
+{
+  "torch": "2.16.0+cpu",
+  "checkpoint_sha256": "d6fb19d9623c2ed3caa2ef9f081b85eef71ed112bf58474bbf69fd2982ddc255",
+  "rows": [
+    {
+      "model": "teacher",
+      "prefix": 16,
+      "batch": 4,
+      "appended": 4,
+      "cache_bytes": 5898240,
+      "max_abs_logit_error": 0.0,
+      "top1_matches": 16
+    },
+    {
+      "model": "student",
+      "prefix": 16,
+      "batch": 4,
+      "appended": 4,
+      "cache_bytes": 2949120,
+      "max_abs_logit_error": 0.0,
+      "top1_matches": 16
+    },
+    {
+      "model": "teacher",
+      "prefix": 64,
+      "batch": 4,
+      "appended": 4,
+      "cache_bytes": 20054016,
+      "max_abs_logit_error": 0.0,
+      "top1_matches": 16
+    },
+    {
+      "model": "student",
+      "prefix": 64,
+      "batch": 4,
+      "appended": 4,
+      "cache_bytes": 10027008,
+      "max_abs_logit_error": 0.0,
+      "top1_matches": 16
+    },
+    {
+      "model": "teacher",
+      "prefix": 128,
+      "batch": 4,
+      "appended": 4,
+      "cache_bytes": 38928384,
+      "max_abs_logit_error": 0.0,
+      "top1_matches": 16
+    },
+    {
+      "model": "student",
+      "prefix": 128,
+      "batch": 4,
+      "appended": 4,
+      "cache_bytes": 19464192,
+      "max_abs_logit_error": 0.0,
+      "top1_matches": 16
+    }
+  ]
+}
