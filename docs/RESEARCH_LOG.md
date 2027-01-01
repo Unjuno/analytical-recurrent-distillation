@@ -207,3 +207,7 @@ A student-margin threshold matched the fixed correction's 26.93% teacher Top-1 w
 ## GPT-2 routing before vocabulary projection
 
 A linear benefit predictor selected 29.01% of held-out corpus tokens for residual correction, using one vocabulary projection per call. Teacher Top-1 fell from 25.52% fixed to 22.55% routed. The router preserved more of the frozen student's matching prefix on the five fixed hand-written prompts, while WikiText mean prefix differed by −0.05 tokens from fixed correction. It retained 50 of 161 fixed rescues and avoided 54 of 74 failures. A follow-up should compare the learned masks with matched-rate random masks and margin controls on exactly the same fitted corrections, isolating routing skill from the effect of using fewer corrections. [Protocol and results](PHASE7_GPT2_HIDDEN_ROUTING.md).
+
+## GPT-2 matched-rate routing controls
+
+At identical correction counts, the learned mask averaged 22.55% teacher Top-1 versus 22.42% expected for exact-budget random and 22.50% for the lowest baseline margins. The paired intervals span zero, and the teacher-aware ceiling for choosing between the same two readouts is only 28.65%. Improving this selector alone cannot close the fidelity gap on these decisions. The next experiment will test direct teacher-output supervision for a residual readout at fixed inference shape, using the hidden-state-fit readout as the control. [Protocol and results](PHASE7_GPT2_MATCHED_ROUTING.md).
