@@ -19,11 +19,16 @@ def report(root):
     freeze = (root / "digits-1101.json").exists()
     step_bias = (root / "digits-1201.json").exists()
     ranking = (root / "digits-1301.json").exists()
-    trajectory = trajectory or ranking or anneal or fitted or freeze or step_bias
+    calibration = (root / "digits-1401.json").exists()
+    trajectory = (
+        trajectory or calibration or ranking or anneal or fitted or freeze or step_bias
+    )
     boundary = boundary or bisect or mixture or local or hybrid or trajectory
     deep = deep or boundary
     first = (
-        1301
+        1401
+        if calibration
+        else 1301
         if ranking
         else 1201
         if step_bias

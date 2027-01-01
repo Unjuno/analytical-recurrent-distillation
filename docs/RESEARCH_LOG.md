@@ -87,3 +87,7 @@ Crossed initialization with step-specific bias in a shared recurrent matrix. Ave
 ## Phase 6m
 
 Added top-two margin matching and hinge objectives under matched training. Both averaged slightly lower agreement than the replication control. The control's 13 disagreements were all against the teacher runner-up. No condition passed every seed. [Protocol and results](PHASE6M.md).
+
+## Phase 6n
+
+Uncalibrated mean-initialized, step-bias control met all gates in 5/5 fresh Digits splits and all batches. Affine calibration did not improve fidelity. Use the fixed control for the Dense confirmation and proceed with staged Transformer FFN analysis. [Protocol and results](PHASE6N.md).

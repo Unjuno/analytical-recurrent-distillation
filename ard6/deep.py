@@ -60,6 +60,7 @@ def train(
     freeze=False,
     step_bias=False,
     ranking=False,
+    calibration=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -113,6 +114,8 @@ def train(
             "translation_match_step",
             "translation_hinge_step",
         )
+    if calibration:
+        modes = ("teacher", "translation_mean_init_step")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
