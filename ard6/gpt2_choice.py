@@ -31,7 +31,7 @@ def run(source, corpus, output, seed, weights_path, calls=6, anchored=False):
     offset = int(anchored)
     boundaries = tuple((12 * i + calls // 2) // calls for i in range(calls))
     if anchored:
-        boundaries = (1, 3, 4, 6, 8, 10, 11)
+        boundaries = (1, 4, 6, 9, 11) if calls == 6 else (1, 3, 4, 6, 8, 10, 11)
     cache = (
         teacher_states(teacher, train[:, :-1], boundaries),
         teacher_states(teacher, val[:, :-1], boundaries),
@@ -114,8 +114,6 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    if args.anchored and args.calls != 8:
-        parser.error("--anchored requires --calls 8")
     run(
         args.source,
         args.corpus,

@@ -123,3 +123,7 @@ Compared six versus eight shared calls on matched WikiText-2 samples and execute
 ## GPT-2 frozen endpoint blocks at eight calls
 
 Preserving the teacher's first and last blocks increased mean teacher Top-1 from 13.80% to 21.72% over five matched samples, with improved NLL and KL. Generation still diverged by its third token. The new construction has one additional unique block, and its CPU latency sometimes exceeded the teacher at low batch sizes. [Protocol and results](PHASE7_GPT2_ANCHOR.md).
+
+## GPT-2 frozen endpoints at six calls
+
+Transferred the frozen endpoint design to a six-call budget. Mean agreement reached 17.50% versus 11.51% for averaged six calls and 21.72% for anchored eight calls. NLL and KL improved in all paired six-call comparisons, but free generation still diverged immediately or after one token. The trained six-call endpoint model halved KV bytes and ran faster than the teacher on the measured fixed-context CPU workload. [Results and constraints](PHASE7_GPT2_ANCHOR6.md).

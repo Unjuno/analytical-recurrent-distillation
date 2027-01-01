@@ -49,8 +49,8 @@ PROMPTS = (
 def paired_stage(teacher, shared, calls, anchored=False):
     if calls not in (6, 8, 12):
         raise ValueError("expected 6, 8, or 12 calls")
-    if anchored and (not shared or calls != 8):
-        raise ValueError("anchors require the shared eight-call configuration")
+    if anchored and (not shared or calls not in (6, 8)):
+        raise ValueError("anchors require a shared six- or eight-call configuration")
     span = 24 // calls
     config = copy.deepcopy(teacher.config)
     config.n_layer = calls
@@ -71,7 +71,7 @@ def paired_stage(teacher, shared, calls, anchored=False):
             model.transformer.h[stage].load_state_dict(
                 teacher.transformer.h[stage].state_dict()
             )
-        groups = [(1, 4), (4, 8), (8, 11)]
+        groups = [(1, 6), (6, 11)] if calls == 6 else [(1, 4), (4, 8), (8, 11)]
     else:
         groups = [(span * group, span * (group + 1)) for group in range(calls // 2)]
     for group, (start, end) in enumerate(groups):
