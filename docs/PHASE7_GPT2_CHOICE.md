@@ -1,0 +1,21 @@
+# GPT-2 teacher-choice distillation
+
+Test whether a hard teacher-choice term improves agreement beyond full-distribution distillation. Reconstruct the pair-shared six-call local student on each of the same five WikiText-2 splits 1701–1705. Keep the same train inputs, update sampler, factor initialization, rank, 12 updates and validation KL selection as the previous full-distribution continuation. Replace half of that objective with ordinary cross-entropy against the teacher's highest-logit token. The comparison is to the prior soft-only runs, which are regenerated and checked at the shared local starting point. Soft and hard cross-entropies have different scales and the mixture changes the gradient scale as well as the target. Use the previous held-out next-token and free generation protocols. The five prompts were already used as diagnostics. No tokens from the prompts are used in fitting. The corpus sample is small and test reuse means this is an exploratory paired comparison.
+
+For resources use the preselected seed 1701 trained checkpoint. Time teacher and trained shared inference with eight-token equal-length inputs on a single CPU thread. Use two warmups and five interleaved measurements at batch sizes 1, 8, 32 and 128 for prefill and a cached final token. As in the previous resource report, the storage estimator excludes opaque backend workspace and input storage and does not measure process RSS. This is a different context length and weight checkpoint from the previous benchmark. The saved trained state is local and reproducible with the commands below.
+
+```bash
+for seed in 1701 1702 1703 1704 1705; do
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
+    runs/gpt2-source runs/wikitext2 runs/gpt2-choice-new "$seed"
+done
+# Regenerate seed 1701 with its fused weights in a separate directory for timing.
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
+  runs/gpt2-source runs/wikitext2 runs/gpt2-choice-weights 1701 \
+  --weights runs/gpt2-choice/1701-shared.pt
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_gpt2 \
+  runs/gpt2-source runs/gpt2-choice-bench --shared-weights runs/gpt2-choice/1701-shared.pt \
+  --length 8 --repeats 5
+```
+
+[Source revisions and dataset checksums](PHASE7_GPT2_DISTILL.md).
