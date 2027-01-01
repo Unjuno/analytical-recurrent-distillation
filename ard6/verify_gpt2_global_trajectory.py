@@ -12,23 +12,41 @@ from .verify_gpt2_generation_gate import check_prefixes
 
 
 def verify(
-    root, previous, fixed=False, latest=False, additional_previous=(), directional=False
+    root,
+    previous,
+    fixed=False,
+    latest=False,
+    additional_previous=(),
+    directional=False,
+    coverage=False,
 ):
     earlier = {
         h
         for directory in (previous, *additional_previous)
-        for p in directory.glob("3[456]*.json" if latest else "3[45]*.json")
+        for p in directory.glob(
+            "3[456]*.json" if latest or directional else "3[45]*.json"
+        )
         for h in json.loads(p.read_text())["windows"]["test"]
     }
     if directional:
         for directory in (previous, *additional_previous):
-            for path in directory.glob("3[78]*.json"):
+            for path in directory.glob("3[789]*.json" if coverage else "3[78]*.json"):
                 prior = json.loads(path.read_text())
                 earlier.update(
                     prior["hashes"] if "hashes" in prior else prior["windows"]["test"]
                 )
     rows, seen, digest = [], set(), None
-    start = 3901 if directional else 3701 if latest else 3601 if fixed else 3501
+    start = (
+        4001
+        if coverage
+        else 3901
+        if directional
+        else 3701
+        if latest
+        else 3601
+        if fixed
+        else 3501
+    )
     for seed in range(start, start + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
@@ -63,7 +81,12 @@ def verify(
             }
             assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
             names.add("latest")
-        if directional:
+        if coverage:
+            objectives = ["directional_step24", "distributed_step24"]
+            names = {"baseline", *objectives}
+            assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
+            audit_projection(rec, row)
+        elif directional:
             objectives = ["latest_step24", "directional_step24"]
             names = {"baseline", *objectives}
             assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
@@ -165,8 +188,13 @@ def verify(
                 "wiki_prefix",
                 "hand_prefix",
             ):
-                row[f"directional_minus_latest_{metric}"] = (
-                    row[f"directional_step24_{metric}"] - row[f"latest_step24_{metric}"]
+                left, right = (
+                    ("distributed", "directional")
+                    if coverage
+                    else ("directional", "latest")
+                )
+                row[f"{left}_minus_{right}_{metric}"] = (
+                    row[f"{left}_step24_{metric}"] - row[f"{right}_step24_{metric}"]
                 )
         else:
             for key in (
@@ -209,7 +237,69 @@ def verify(
     return rows
 
 
-def plot(root, rows, fixed=False, latest=False, directional=False):
+def audit_projection(rec, row):
+    info = rec["calibration"]
+    assert info["positions"] == [3, 7, 11, 15]
+    for projected, multiplier in zip(
+        (info["train_projection"][-1], mean(info["train_projection"])),
+        info["multipliers"],
+        strict=True,
+    ):
+        assert math.isclose(projected * multiplier, info["train_mse"], rel_tol=2e-7)
+    for key in ("train_seconds", "validation_seconds"):
+        assert math.isfinite(info[key]) and info[key] > 0
+        row[f"calibration_{key}"] = info[key]
+    assert set(rec["projection_learning"]) == {"directional", "distributed"}
+    for arm, trace in rec["projection_learning"].items():
+        assert [x["step"] for x in trace] == [0, 12, 24]
+        for split in ("train", "validation"):
+            anchor = info[f"{split}_projection"]
+            assert len(anchor) == 4 and all(math.isfinite(x) and x > 0 for x in anchor)
+            for sample in trace:
+                values = sample[split]
+                assert len(values) == 4 and all(
+                    math.isfinite(x) and x >= 0 for x in values
+                )
+                if sample["step"] == 0:
+                    for estimate, reference in zip(values, anchor, strict=True):
+                        assert math.isclose(estimate, reference, rel_tol=1e-5)
+                step = sample["step"]
+                row[f"{arm}_{split}_last_s{step}"] = values[-1] / anchor[-1]
+                row[f"{arm}_{split}_mean_s{step}"] = mean(values) / mean(anchor)
+                for i, position in enumerate(info["positions"]):
+                    row[f"{arm}_{split}_p{position}_s{step}"] = values[i] / anchor[i]
+
+
+def plot_projection(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
+    steps = (0, 12, 24)
+    for ax, metric in zip(axes, ("last", "mean"), strict=True):
+        for arm, label in (
+            ("directional", "Last only"),
+            ("distributed", "Four positions"),
+        ):
+            for split, line in (("train", "-"), ("validation", "--")):
+                values = [
+                    mean(row[f"{arm}_{split}_{metric}_s{s}"] for row in rows)
+                    for s in steps
+                ]
+                ax.plot(steps, values, "o" + line, label=f"{label}, {split}")
+        ax.set(
+            xlabel="Optimizer update",
+            ylabel="Projection error / frozen anchor",
+            title="Last-position projection"
+            if metric == "last"
+            else "Four-position mean",
+        )
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].legend(frameon=False, fontsize=8)
+    fig.savefig(root / "projection-learning.png", dpi=160)
+    plt.close(fig)
+
+
+def plot(root, rows, fixed=False, latest=False, directional=False, coverage=False):
     suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
 
@@ -228,6 +318,13 @@ def plot(root, rows, fixed=False, latest=False, directional=False):
             ("latest_step24", "MSE"),
             ("directional_step24", "Directional"),
         ]
+    if coverage:
+        series = [
+            ("baseline", "Frozen"),
+            ("directional_step24", "Last only"),
+            ("distributed_step24", "Four positions"),
+        ]
+        plot_projection(root, rows)
     positions = range(len(series))
     for name, label in series:
         axes[0].plot(
@@ -264,7 +361,10 @@ if __name__ == "__main__":
     parser.add_argument("--latest-boundary", action="store_true")
     parser.add_argument("--additional-previous", type=Path, action="append", default=[])
     parser.add_argument("--directional", action="store_true")
+    parser.add_argument("--coverage", action="store_true")
     args = parser.parse_args()
+    if args.coverage:
+        args.directional = True
     if args.directional and (not args.fixed_step or args.latest_boundary):
         parser.error("--directional requires --fixed-step alone")
     if args.latest_boundary and not args.fixed_step:
@@ -276,5 +376,13 @@ if __name__ == "__main__":
         args.latest_boundary,
         args.additional_previous,
         args.directional,
+        args.coverage,
     )
-    plot(args.root, rows, args.fixed_step, args.latest_boundary, args.directional)
+    plot(
+        args.root,
+        rows,
+        args.fixed_step,
+        args.latest_boundary,
+        args.directional,
+        args.coverage,
+    )
