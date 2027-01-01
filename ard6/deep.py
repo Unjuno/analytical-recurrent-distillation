@@ -54,6 +54,7 @@ def train(
     trajectory=False,
     anneal=False,
     fitted=False,
+    freeze=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -84,6 +85,14 @@ def train(
             "translation_mean_init",
             "translation_ridge_init",
         )
+    if freeze:
+        modes = (
+            "teacher",
+            "translation",
+            "translation_mean_init",
+            "translation_frozen",
+            "translation_mean_init_frozen",
+        )
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -108,8 +117,12 @@ def train(
                             a[: b.shape[0], : b.shape[1]].copy_(b)
                         else:
                             a[: b.shape[0]].copy_(b)
-        if mode.endswith("_init"):
-            initialize_recurrent(net[1], models["teacher"], X, mode)
+        initial_mode = mode.removesuffix("_frozen")
+        if initial_mode.endswith("_init"):
+            initialize_recurrent(net[1], models["teacher"], X, initial_mode)
+        if mode.endswith("_frozen"):
+            net[0].requires_grad_(False)
+            net[-1].requires_grad_(False)
         opt = t.optim.AdamW(net.parameters(), lr=0.003)
         epochs = 30 if task == "shell" else 60
         scheduler = t.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
@@ -141,6 +154,8 @@ def train(
                     "translation_anneal",
                     "translation_mean_init",
                     "translation_ridge_init",
+                    "translation_frozen",
+                    "translation_mean_init_frozen",
                 )
                 if segment:
                     low = u
@@ -267,11 +282,14 @@ if __name__ == "__main__":
     anneal = "--anneal" in sys.argv
     trajectory = "--trajectory" in sys.argv or anneal
     hybrid = "--hybrid" in sys.argv or trajectory
-    fitted = "--fitted" in sys.argv
+    freeze = "--freeze" in sys.argv
+    fitted = "--fitted" in sys.argv or freeze
     local = "--local" in sys.argv or hybrid or fitted
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(1001, 1006)
+        range(1101, 1106)
+        if freeze
+        else range(1001, 1006)
         if fitted
         else range(901, 906)
         if anneal
@@ -308,6 +326,7 @@ if __name__ == "__main__":
                     trajectory,
                     anneal,
                     fitted,
+                    freeze,
                 ),
                 f,
             )

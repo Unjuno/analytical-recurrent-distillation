@@ -16,11 +16,14 @@ def report(root):
     trajectory = (root / "digits-801.json").exists()
     anneal = (root / "digits-901.json").exists()
     fitted = (root / "digits-1001.json").exists()
-    trajectory = trajectory or anneal or fitted
+    freeze = (root / "digits-1101.json").exists()
+    trajectory = trajectory or anneal or fitted or freeze
     boundary = boundary or bisect or mixture or local or hybrid or trajectory
     deep = deep or boundary
     first = (
-        1001
+        1101
+        if freeze
+        else 1001
         if fitted
         else 901
         if anneal
@@ -75,7 +78,9 @@ def report(root):
                 )
                 groups[r["task"], m, b].append(r)
     assert len(groups) == (
-        16
+        20
+        if freeze
+        else 16
         if mixture or local or hybrid or trajectory
         else 12
         if bisect
