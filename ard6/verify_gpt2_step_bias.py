@@ -63,6 +63,35 @@ def verify(root):
             row[f"delta_{key}"] = row[f"alternating_{key}"] - row[f"shared_{key}"]
         rows.append(row)
     write_summary(root, "paired", rows)
+    return rows
+
+
+def plot(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.5), layout="constrained")
+    for axis, (metric, ylabel, scale) in zip(
+        axes,
+        (
+            ("agreement", "Teacher Top-1 (%)", 100),
+            ("prefix", "Mean matching greedy prefix (tokens)", 1),
+        ),
+        strict=True,
+    ):
+        for row in rows:
+            values = [
+                scale * row[f"{arm}_{metric}"]
+                for arm in ("baseline", "shared", "alternating")
+            ]
+            axis.plot([0, 1, 2], values, "o-", alpha=0.75)
+        axis.set(
+            xticks=[0, 1, 2],
+            xticklabels=["Baseline", "Repeated", "Alternating"],
+            ylabel=ylabel,
+        )
+        axis.grid(axis="y", alpha=0.25)
+    fig.savefig(root / "paired.png", dpi=160)
+    plt.close(fig)
 
 
 def audit_windows(root, source, corpus):
@@ -99,6 +128,6 @@ if __name__ == "__main__":
         "--audit-windows", nargs=2, type=Path, metavar=("SOURCE", "CORPUS")
     )
     args = parser.parse_args()
-    verify(args.root)
+    plot(args.root, verify(args.root))
     if args.audit_windows:
         audit_windows(args.root, *args.audit_windows)
