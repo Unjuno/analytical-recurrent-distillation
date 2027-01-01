@@ -123,3 +123,12 @@ python -m ard6.bench runs/trajectory-new runs/trajectory-measure
 python -m ard6.report runs/trajectory-measure
 python -m ard6.segment_summary runs/trajectory-measure
 ```
+
+## Phase 6i
+
+```bash
+python -m ard6.deep runs/anneal-new digits --anneal
+python -m ard6.bench runs/anneal-new runs/anneal-measure
+python -m ard6.report runs/anneal-measure
+python -m ard6.segment_summary runs/anneal-measure
+```
