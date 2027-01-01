@@ -16,7 +16,7 @@ from .gpt2_generation_gate import generate
 from .gpt2_matched_routing import load_student
 from .gpt2_pilot import PROMPTS, anchored_six_boundaries
 from .gpt2_state_probes import compare
-from .gpt2_suffix_sensitivity import suffix
+from .gpt2_suffix_sensitivity import suffix, suffix_hidden
 from .gpt2_update_placement import fit_budgets, generate_cases, restore
 
 STUDENT_BOUNDARIES = (2, 3, 4, 5)
@@ -48,7 +48,7 @@ def projected_errors(error, directions):
     return (error[:, None] * directions).sum(dim=(-2, -1)).square()
 
 
-def coverage_directions(model, tokens, reference_logits, targets, scale):
+def coverage_directions(model, tokens, reference_logits, targets, scale, rivals=1):
     started = perf_counter()
     directions, mse, projections = [], [], []
     for batch, reference, target in zip(
@@ -58,24 +58,42 @@ def coverage_directions(model, tokens, reference_logits, targets, scale):
             original = model(batch[:, :-1], output_hidden_states=True, use_cache=False)
             point = original.hidden_states[5].detach().requires_grad_(True)
             winner = reference[:, COVERAGE_POSITIONS, :].argmax(-1)
-            top = original.logits[:, COVERAGE_POSITIONS, :].topk(2).indices
-            rival = t.where(top[..., 0] == winner, top[..., 1], top[..., 0])
-        logits = suffix(model, point)
-        t.testing.assert_close(logits, original.logits, atol=4e-4, rtol=5e-5)
-        pair = logits[:, COVERAGE_POSITIONS, :].gather(
-            -1, t.stack((winner, rival), dim=-1)
-        )
-        gradients = []
-        for k in range(len(COVERAGE_POSITIONS)):
-            gradient = t.autograd.grad(
-                (pair[:, k, 0] - pair[:, k, 1]).sum(),
-                point,
-                retain_graph=k + 1 < len(COVERAGE_POSITIONS),
-            )[0]
-            assert not gradient[:, COVERAGE_POSITIONS[k] + 1 :].count_nonzero()
-            gradients.append(
-                F.normalize(gradient.flatten(1), dim=1).reshape_as(gradient)
+            rank = original.logits[:, COVERAGE_POSITIONS, :].topk(rivals + 1).indices
+            order = (rank == winner[..., None]).to(t.int64).argsort(dim=-1, stable=True)
+            rival = rank.gather(-1, order[..., :rivals])
+            assert not (rival == winner[..., None]).any()
+        if rivals == 1:
+            logits = suffix(model, point)
+            t.testing.assert_close(logits, original.logits, atol=4e-4, rtol=5e-5)
+            pair = logits[:, COVERAGE_POSITIONS, :].gather(
+                -1, t.cat((winner[..., None], rival), dim=-1)
             )
+            margins = pair[..., :1] - pair[..., 1:]
+        else:
+            hidden = suffix_hidden(model, point)
+            with t.no_grad():
+                replay = model.lm_head(hidden)
+                t.testing.assert_close(replay, original.logits, atol=4e-4, rtol=5e-5)
+                weight = model.lm_head.weight
+                readout = weight[winner][:, :, None] - weight[rival]
+                chosen = replay[:, COVERAGE_POSITIONS, :]
+                reference_margin = chosen.gather(-1, winner[..., None]) - chosen.gather(
+                    -1, rival
+                )
+            margins = (hidden[:, COVERAGE_POSITIONS, None, :] * readout).sum(-1)
+            t.testing.assert_close(margins, reference_margin, atol=4e-4, rtol=5e-5)
+        gradients = []
+        for k, position in enumerate(COVERAGE_POSITIONS):
+            for j in range(rivals):
+                gradient = t.autograd.grad(
+                    margins[:, k, j].sum(),
+                    point,
+                    retain_graph=(k, j) != (len(COVERAGE_POSITIONS) - 1, rivals - 1),
+                )[0]
+                assert not gradient[:, position + 1 :].count_nonzero()
+                gradients.append(
+                    F.normalize(gradient.flatten(1), dim=1).reshape_as(gradient)
+                )
         basis = t.stack(gradients, dim=1)
         error = point.detach() - target
         directions.append(basis)
@@ -136,6 +154,7 @@ def run(
     latest_boundary=False,
     directional=False,
     coverage=False,
+    multiple_rivals=False,
 ):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -207,16 +226,21 @@ def run(
     results = {"baseline": evaluate(base)}
     results["baseline"]["fit"] = None
     if coverage:
+        rival_count = 4 if multiple_rivals else 1
         train_basis, anchor_mse, train_projection, train_seconds = coverage_directions(
-            base, data["train"], train_ref, train_aligned[-1], scales[-1]
+            base, data["train"], train_ref, train_aligned[-1], scales[-1], rival_count
         )
         val_basis, _, val_projection, val_seconds = coverage_directions(
-            base, data["validation"], val_ref, val_aligned[-1], scales[-1]
+            base, data["validation"], val_ref, val_aligned[-1], scales[-1], rival_count
         )
         assert (train_projection > 0).all() and (val_projection > 0).all()
         multipliers = anchor_mse / t.stack(
             (train_projection[-1], train_projection.mean())
         )
+        if multiple_rivals:
+            multipliers = anchor_mse / t.stack(
+                (train_projection[::rival_count].mean(), train_projection.mean())
+            )
         learning = {}
         calibration = {
             "positions": list(COVERAGE_POSITIONS),
@@ -227,6 +251,8 @@ def run(
             "train_seconds": train_seconds,
             "validation_seconds": val_seconds,
         }
+        if multiple_rivals:
+            calibration["rivals_per_position"] = rival_count
     elif directional:
         directions, multiplier, calibration = training_directions(
             base, data["train"], train_ref, train_aligned[-1], scales[-1]
@@ -242,6 +268,9 @@ def run(
 
     if coverage:
         objectives = {"directional": (3,), "distributed": (3,)}
+
+    if multiple_rivals:
+        objectives = {"output": (), "single_rival": (3,), "multi_rival": (3,)}
 
     def fit_arm(arm, supervised):
         model = load_student(source, weights).requires_grad_(False)
@@ -265,6 +294,8 @@ def run(
             if coverage:
                 error = captured[5] - train_aligned[-1][ix]
                 values = projected_errors(error, train_basis[ix])
+                if arm == "single_rival":
+                    return 0.25 * multipliers[0] * values[:, ::rival_count].mean()
                 if arm == "directional":
                     return 0.25 * multipliers[0] * values[:, -1].mean()
                 return 0.25 * multipliers[1] * values.mean()
@@ -394,7 +425,10 @@ if __name__ == "__main__":
     parser.add_argument("--latest-boundary", action="store_true")
     parser.add_argument("--directional", action="store_true")
     parser.add_argument("--coverage", action="store_true")
+    parser.add_argument("--multiple-rivals", action="store_true")
     args = parser.parse_args()
+    if args.multiple_rivals:
+        args.coverage = True
     if args.coverage:
         args.directional = True
     if args.directional and (not args.fixed_step or args.latest_boundary):
@@ -415,4 +449,5 @@ if __name__ == "__main__":
         args.latest_boundary,
         args.directional,
         args.coverage,
+        args.multiple_rivals,
     )

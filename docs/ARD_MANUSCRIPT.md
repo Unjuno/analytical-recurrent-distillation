@@ -38,6 +38,8 @@ Using the frozen-anchor margin directions only during fitting did not establish 
 
 Monitoring directional fitting found that both last-position and four-position supervision reduced their targeted projection errors on validation to roughly 81% of the frozen anchor after 24 updates. The deployment difference between the two supervision patterns remained uncertain. The same output distillation objective was used in both arms, so the learning curves cannot attribute the reduction to the auxiliary objective alone. [Projection learning and transfer](PHASE7_GPT2_DIRECTIONAL_COVERAGE.md).
 
+An output-only control for the margin projection study lowered validation projected error to 87.4% of its frozen value. Adding projected loss for four rivals per position changed teacher Top-1 by −0.21 pp relative to one rival, with a paired interval from −0.91 to +0.49. This comparison provides no evidence that increasing fixed-rival coverage at the tested budget improves teacher decision fidelity. [Multiple-rival test](PHASE7_GPT2_MULTIPLE_RIVALS.md).
+
 ## Limitations
 
 The strongest Dense result is confined to the tested Digits configuration, with a reused finite corpus. Synthetic Transformer tasks are deliberately narrow. GPT-2 experiments use one small teacher family, short prompts, mostly CPU execution, and frequently one frozen starting checkpoint. Results vary across validation/held-out splits and prompt families. The archived evidence supports measurements of these configurations. It does not establish novelty, general language-model performance, or resource and fidelity parity for GPT-2.

@@ -12,7 +12,7 @@ from .gpt2_distill import windows
 from .gpt2_matched_routing import load_student
 
 
-def suffix(student, states):
+def suffix_hidden(student, states):
     length = states.size(1)
     future = t.ones((length, length), dtype=t.bool).triu(1)
     mask = t.zeros((length, length), dtype=states.dtype).masked_fill(
@@ -22,7 +22,11 @@ def suffix(student, states):
         states, attention_mask=mask[None, None], use_cache=False
     )
     hidden = block[0] if isinstance(block, tuple) else block
-    return student.lm_head(student.transformer.ln_f(hidden))
+    return student.transformer.ln_f(hidden)
+
+
+def suffix(student, states):
+    return student.lm_head(suffix_hidden(student, states))
 
 
 def run(source, corpus, weights, output, seed):
