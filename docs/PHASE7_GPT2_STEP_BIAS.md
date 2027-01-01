@@ -10,7 +10,10 @@ for seed in 2001 2002 2003 2004 2005; do
     runs/gpt2-source runs/wikitext2 runs/gpt2-budget/1701-anchor6-48.pt \
     runs/gpt2-step-bias-new "$seed"
 done
-python -m ard6.verify_gpt2_step_bias runs/gpt2-step-bias-new
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_step_bias \
+  runs/gpt2-step-bias-new --audit-windows runs/gpt2-source runs/wikitext2
 ```
 
 [Checkpoint reconstruction](PHASE7_GPT2_BUDGET.md) and [source hashes](PHASE7_GPT2_DISTILL.md).
+
+To reconstruct a fitted arm, load the starting state into the anchored six-call model, attach the appropriate bias pattern with `add_biases`, and copy the recorded `training.bias` tensor into the returned parameter. The same base checkpoint and tensor are sufficient without training or a teacher at inference time.

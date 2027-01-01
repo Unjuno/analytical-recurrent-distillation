@@ -1,6 +1,8 @@
 """Audit matched GPT-2 bias-only fits and summarize paired differences."""
 
 import argparse
+import hashlib
+from itertools import combinations
 import json
 from pathlib import Path
 from statistics import mean
@@ -63,7 +65,40 @@ def verify(root):
     write_summary(root, "paired", rows)
 
 
+def audit_windows(root, source, corpus):
+    from transformers import AutoTokenizer
+
+    from .gpt2_distill import windows
+
+    tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
+    audit = []
+    for seed in range(2001, 2006):
+        rec = json.loads((root / f"{seed}.json").read_text())
+        hashes, sets = {}, {}
+        for index, (name, split, count) in enumerate(
+            (("train", "train", 32), ("val", "validation", 8), ("test", "test", 24))
+        ):
+            data = windows(corpus, tokenizer, split, seed + index * 10000, count)
+            hashes[name] = hashlib.sha256(data.numpy().tobytes()).hexdigest()
+            sets[name] = {tuple(row) for row in data.tolist()}
+        assert rec["window_hashes"] == hashes
+        overlaps = {
+            f"{a}_{b}": len(sets[a] & sets[b]) for a, b in combinations(sets, 2)
+        }
+        assert not any(overlaps.values())
+        audit.append(
+            dict(seed=seed, hashes=hashes, exact_cross_partition_duplicates=overlaps)
+        )
+    (root / "window-audit.json").write_text(json.dumps(audit, indent=2) + chr(10))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
-    verify(parser.parse_args().root)
+    parser.add_argument(
+        "--audit-windows", nargs=2, type=Path, metavar=("SOURCE", "CORPUS")
+    )
+    args = parser.parse_args()
+    verify(args.root)
+    if args.audit_windows:
+        audit_windows(args.root, *args.audit_windows)
