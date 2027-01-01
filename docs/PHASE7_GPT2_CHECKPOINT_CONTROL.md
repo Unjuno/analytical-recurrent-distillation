@@ -15,3 +15,22 @@ done
 python -m ard6.verify_gpt2_global_trajectory \
   runs/gpt2-checkpoint-control-new evidence/p7-gpt2-global-trajectory --fixed-step
 ```
+
+## Results on five fresh splits
+
+The overlap audit found zero shared window identities with the earlier test set and zero train/validation/test overlap within this study. Intervals below are descriptive paired 95% t intervals over five splits.
+
+| Evaluation | Output only | With trajectory loss | Paired difference (95% interval) |
+|---|---:|---:|---:|
+| Teacher Top-1 at step 24 | 24.22% | 24.43% | +0.21 pp [−0.37, +0.79] |
+| Teacher Top-1 at validation-selected steps | 23.33% | 23.70% | +0.36 pp [−0.34, +1.07] |
+| Trajectory normalized MSE at step 24 | | | −0.00148 [−0.00230, −0.00067] |
+| Teacher KL at step 24 | | | −0.00066 [−0.00222, +0.00091] |
+
+The initial-KL guard passed at step 24 for both objectives across all five splits. Validation chose steps 0, 0, 3, 18 and 21 for output-only training and steps 0, 0, 3, 18 and 24 with the trajectory term. The selected-minus-fixed change in the paired Top-1 effect was +0.16 pp [−0.72, +1.03]. WikiText greedy prefix differences were zero in both comparisons. The fixed-step hand-written prompt difference was +0.12 tokens [−0.10, +0.34]. Cached and uncached token choices agreed at every measured position for both comparisons, including 144 WikiText positions and 30 hand-written prompt positions per seed and condition.
+
+The held-out aligned state error fell under a matched update budget. Top-1 and greedy generation fidelity remain unresolved. One competing hypothesis is that averaging four boundary errors allocates training effort to states with little effect on final decisions. A matched-budget ablation retaining only the latest aligned boundary would test whether signal placement changes final-logit fidelity. This experiment covers one anchor, one loss weight, one optimizer horizon and short contexts.
+
+[Raw JSON, paired tables and figure](../evidence/p7-gpt2-checkpoint-control).
+
+![Paired trajectory supervision results](../evidence/p7-gpt2-checkpoint-control/trajectory.png)
