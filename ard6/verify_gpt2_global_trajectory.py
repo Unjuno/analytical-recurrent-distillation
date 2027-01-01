@@ -108,6 +108,46 @@ def verify(root, previous):
             )
         rows.append(row)
     write_summary(root, "paired", rows)
+    return rows
+
+
+def plot(root, rows):
+    import matplotlib.pyplot as plt
+
+    calls = (2, 3, 4, 5)
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
+    for name, label in (
+        ("baseline", "Frozen"),
+        ("output", "Output"),
+        ("trajectory", "Trajectory"),
+    ):
+        axes[0].plot(
+            calls,
+            [mean(row[f"{name}_call{i}_nmse"] for row in rows) for i in calls],
+            "o-",
+            label=label,
+        )
+    axes[0].set(xticks=calls, xlabel="Student call", ylabel="Normalized state MSE")
+    axes[0].legend(frameon=False)
+    for row in rows:
+        axes[1].plot(
+            range(3),
+            [
+                100 * row[f"{name}_agreement"]
+                for name in ("baseline", "output", "trajectory")
+            ],
+            "o-",
+            alpha=0.7,
+        )
+    axes[1].set(
+        xticks=range(3),
+        xticklabels=["Frozen", "Output", "Trajectory"],
+        ylabel="Teacher Top-1 (%)",
+    )
+    for ax in axes:
+        ax.grid(axis="y", alpha=0.25)
+    fig.savefig(root / "trajectory.png", dpi=160)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -115,4 +155,4 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("previous", type=Path)
     args = parser.parse_args()
-    verify(args.root, args.previous)
+    plot(args.root, verify(args.root, args.previous))
