@@ -96,6 +96,13 @@ def benchmark(source, destination):
                 pre_cache = 0 if prior is None else cache_size(prior)
                 if prior is not None:
                     assert prior.get_seq_length() == 15
+                depth = model.config.n_layer
+                width = model.config.n_embd
+                query_count = 16 if prior is None else 1
+                macs = (
+                    depth * query_count * (12 * width**2 + 2 * 16 * width)
+                    + width * model.config.vocab_size
+                )
                 observations.append(
                     dict(
                         model=name,
@@ -106,6 +113,9 @@ def benchmark(source, destination):
                         parameter_and_buffer_bytes=weights,
                         serialized_bytes=payloads[name],
                         cache_bytes=cache_size(out.past_key_values),
+                        macs_per_sequence=macs,
+                        nominal_flops_per_sequence=2 * macs,
+                        block_calls=depth,
                         peak_tensor_estimate=weights + pre_cache + peak.peak,
                     )
                 )
@@ -143,6 +153,9 @@ def benchmark(source, destination):
                 "cache_bytes",
                 "peak_tensor_estimate",
                 "serialized_bytes",
+                "macs_per_sequence",
+                "nominal_flops_per_sequence",
+                "block_calls",
             ]
         )
         for row in observations:
@@ -163,6 +176,9 @@ def benchmark(source, destination):
                     row["cache_bytes"],
                     row["peak_tensor_estimate"],
                     row["serialized_bytes"],
+                    row["macs_per_sequence"],
+                    row["nominal_flops_per_sequence"],
+                    row["block_calls"],
                 ]
             )
 
