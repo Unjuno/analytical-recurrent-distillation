@@ -183,3 +183,7 @@ At the same 1,536-parameter budget, modulating the residual correction with a bo
 ## GPT-2 decision margin and candidate-rank audit
 
 On 1,920 held-out token positions, input modulation improved teacher-in-Top-100 coverage from 77.03% to 79.69%. Top-1 changed from 19.95% to 20.68%, with the paired interval spanning zero. Restricting a reranker to the original top 100 cannot reach 99% on these windows even with perfect offline selection. About 27% of modulation errors had a student gap of at most one logit, whereas 44% put the teacher choice below rank 20. The next diagnostic is whether a simple offline probe can recover those missing candidates from intermediate states. [Derivation and audit](PHASE7_GPT2_DECISION_AUDIT.md).
+
+## GPT-2 affine probes of intermediate states
+
+The call-3 probe put 13.06% of the frozen student's missing teacher candidates into its Top-100, compared with 9.61% for an equal-capacity final-state probe. The paired gain was 3.44 pp. The probes also lost candidates, so overall Top-100 coverage fell relative to the original readout. None of the missing candidates reached Top-1. The next comparison will test retaining the original score as a skip connection and using the intermediate probe only as a regularized residual correction. [Protocol and results](PHASE7_GPT2_STATE_PROBES.md).
