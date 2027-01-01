@@ -1,0 +1,15 @@
+# GPT-2 training window budget
+
+Compare 32 and 128 training windows per seed at the same update budget on the anchored six-call model. Use the same five WikiText-2 seeds, two local pairs with 24 updates each, 48 global updates, hard/soft objective and validation-temperature KL selection. The first 32 windows of the larger pool are the same as the previous smaller pool. Validation and test windows stay fixed. Sampling is with replacement during updates, so the larger pool changes which windows are visited and how frequently, while holding the number of tokens per update fixed. Offline target preparation requires more teacher computation and storage. The unchanged graph does not imply quality equivalence.
+
+Compare the paired teacher agreement, NLL, KL and matching greedy prefix. Verify test/validation identity and nested training pools from token hashes. As an additional evaluation, reload the two actual seed-1701 checkpoints and score both on five independently sampled sets from the official test partition. Exclude the original five sets' exact window tuples and record the overlap audit. The added sets assess sensitivity to held-out windows for one training seed only. No timing is rerun because architecture, dtype and cache shapes are unchanged.
+
+```bash
+for seed in 1701 1702 1703 1704 1705; do
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
+    runs/gpt2-source runs/wikitext2 runs/gpt2-data-new "$seed" \
+    --calls 6 --anchored --steps 48 --train-windows 128
+done
+```
+
+Add `--weights runs/gpt2-data-budget/1701-anchor6-128.pt` when regenerating seed 1701 for the reload check. The comparison checkpoint is the saved seed-1701 48-update weight from [the fixed-data experiment](PHASE7_GPT2_BUDGET.md). [Pinned model and WikiText-2 checksums](PHASE7_GPT2_DISTILL.md).

@@ -47,7 +47,6 @@ def train_logits(
     opt = t.optim.AdamW(params, lr=0.001)
     generator = t.Generator().manual_seed(seed + 10000)
     val_prob = (val_target / 2).softmax(-1)
-    target_prob = (train_target / 2).softmax(-1)
     best = None
     history = []
     for step in range(steps + 1):
@@ -71,12 +70,13 @@ def train_logits(
         if step < steps:
             ix = t.randint(len(train_tokens), (2,), generator=generator)
             out = model(train_tokens[ix], use_cache=False).logits
+            target = train_target[ix]
             loss = 4 * F.cross_entropy(
-                (out / 2).flatten(0, 1), target_prob[ix].flatten(0, 1)
+                (out / 2).flatten(0, 1), (target / 2).softmax(-1).flatten(0, 1)
             )
             if hard:
                 loss = 0.5 * loss + 0.5 * F.cross_entropy(
-                    out.flatten(0, 1), train_target[ix].argmax(-1).flatten()
+                    out.flatten(0, 1), target.argmax(-1).flatten()
                 )
             opt.zero_grad()
             loss.backward()
