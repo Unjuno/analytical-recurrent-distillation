@@ -27,3 +27,14 @@ python -m ard6.plot_gpt2_depth evidence/p7-gpt2-depth evidence/p7-gpt2-depth-res
 ```
 
 A tiny random GPT-2 smoke check verified three greedy steps against full-prefix recomputation for each of the 6-, 8- and 12-call sharing constructions. The pretrained benchmark uses full test prompts and separately reloads the measured seed's folded weights.
+
+## Held-out fidelity results
+
+| Shared construction | Teacher Top-1 | KL (nats/token) | NLL (nats/token) | Mean matching prefix |
+|---|---:|---:|---:|---:|
+| Six calls | 11.51% | 3.62 | 8.57 | 0.32 |
+| Eight calls | 13.80% | 3.48 | 8.44 | 0.40 |
+
+The paired agreement change was +2.29 pp (descriptive 95% interval −1.74 to +6.33). KL and NLL also fell slightly on average, and their paired intervals included zero. The eight-call variant still diverged early in greedy generation. Its largest absolute cached/full logit difference was 1.60e−4, and all 200 tested positions matched internally by Top-1. The teacher has 124.44 million parameters, while the six- and eight-call shared students have 60.65 and 67.74 million, respectively. These findings do not support near-teacher behavior at either shared depth. The eight-call model also reduces block calls by only one-third, below the 50% target.
+
+[Raw quality trials and paired uncertainty](../evidence/p7-gpt2-depth).
