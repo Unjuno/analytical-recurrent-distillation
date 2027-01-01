@@ -40,6 +40,8 @@ Monitoring directional fitting found that both last-position and four-position s
 
 An output-only control for the margin projection study lowered validation projected error to 87.4% of its frozen value. Adding projected loss for four rivals per position changed teacher Top-1 by −0.21 pp relative to one rival, with a paired interval from −0.91 to +0.49. This comparison provides no evidence that increasing fixed-rival coverage at the tested budget improves teacher decision fidelity. [Multiple-rival test](PHASE7_GPT2_MULTIPLE_RIVALS.md).
 
+Updating the full tied middle blocks increased trainable parameters from 393,216 to 14,175,744 with the same six-call deployed graph. The primary full-weight arm tied rank-16 adaptation at roughly 27.09% teacher Top-1. A second learning rate reached 28.10%, representing a +1.01 pp paired effect with an interval from −1.45 to +3.46. The short, fixed-window budget and differing learning rates constrain conclusions about whether the rank of the update is a bottleneck. [Full tied-middle test](PHASE7_GPT2_FULL_MIDDLE.md).
+
 ## Limitations
 
 The strongest Dense result is confined to the tested Digits configuration, with a reused finite corpus. Synthetic Transformer tasks are deliberately narrow. GPT-2 experiments use one small teacher family, short prompts, mostly CPU execution, and frequently one frozen starting checkpoint. Results vary across validation/held-out splits and prompt families. The archived evidence supports measurements of these configurations. It does not establish novelty, general language-model performance, or resource and fidelity parity for GPT-2.
