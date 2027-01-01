@@ -12,7 +12,7 @@ import numpy as np
 def teacher_targets(source, corpus, weights):
     import torch as t
     from transformers import AutoTokenizer, GPT2LMHeadModel
-    from .gpt2_distill import windows
+    from .gpt2_distill import score, windows
     from .gpt2_pilot import paired_stage
     from .gpt2_rollout import rollouts
 
@@ -26,15 +26,20 @@ def teacher_targets(source, corpus, weights):
     test = windows(corpus, tokenizer, "test", 21701, 24)
     with t.inference_mode():
         generated = rollouts(model, test)
-        targets = {
-            name: teacher(tokens[:, :-1], use_cache=False).logits.argmax(-1).numpy()
-            for name, tokens in (("corpus", test), ("rollout", generated))
-        }
+        targets = {"baseline": {}}
+        for name, tokens in (("corpus", test), ("rollout", generated)):
+            logits = teacher(tokens[:, :-1], use_cache=False).logits
+            targets[name] = logits.argmax(-1).numpy()
+            targets["baseline"][name] = score(model, logits, tokens)
     targets["hash"] = hashlib.sha256(generated.numpy().tobytes()).hexdigest()
     return targets
 
 
 def verify(root, targets):
+    if targets is not None:
+        (root / "starting-checkpoint.json").write_text(
+            json.dumps(targets["baseline"], indent=2) + "\n"
+        )
     rows = []
     reference = None
     for seed in range(1801, 1806):

@@ -13,3 +13,13 @@ done
 ```
 
 [Checkpoint reconstruction](PHASE7_GPT2_BUDGET.md) and [source hashes](PHASE7_GPT2_DISTILL.md).
+
+Recompute the paired tables and suffix positions that can see a generated token:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_rollout \
+  evidence/p7-gpt2-rollout --suffix-audit runs/gpt2-source runs/wikitext2 \
+  runs/gpt2-budget/1701-anchor6-48.pt
+```
+
+The audit independently regenerates the fixed student-derived test windows, verifies their hash and recomputes teacher choices. It scores positions 9 through 15 (zero-based) separately from the shared nine-token input prefix. The output includes a reference measurement of the starting checkpoint. Training times are concurrent CPU wall times and exclude offline rollout generation and labeling.
