@@ -40,7 +40,7 @@ def reference(teacher, tokens):
     return t.cat(logits), aligned, t.cat(final)
 
 
-def run(source, corpus, weights, output, seed):
+def run(source, corpus, weights, output, seed, fixed_step=False):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -107,9 +107,8 @@ def run(source, corpus, weights, output, seed):
         model = load_student(source, weights).requires_grad_(False)
         blocks = model.transformer.h
         t.manual_seed(seed + 5000)
-        adapted = attach_adapters(blocks[1:3], True, rank=16) + attach_adapters(
-            blocks[3:5], True, rank=16
-        )
+        attach_adapters(blocks[1:3], True, rank=16)
+        attach_adapters(blocks[3:5], True, rank=16)
         params = [p for p in model.parameters() if p.requires_grad]
         captured = None
 
@@ -143,18 +142,38 @@ def run(source, corpus, weights, output, seed):
             (24,),
             auxiliary_loss=auxiliary if arm == "trajectory" else None,
         )[24]
-        restore(params, values)
-        with t.inference_mode():
-            sample = predict("validation", slice(0, 2))
-            fold_adapters(adapted)
-            t.testing.assert_close(
-                predict("validation", slice(0, 2)), sample, atol=4e-4, rtol=5e-5
-            )
-            for i in (1, 3):
-                assert {id(p) for p in blocks[i].parameters()} == {
-                    id(p) for p in blocks[i + 1].parameters()
-                }
-        results[arm] = dict(evaluate(model), fit=report)
+        snapshots = [(arm, values, report["selected"])]
+        if fixed_step:
+            terminal = [p.detach().clone() for p in params]
+            snapshots.append((f"{arm}_step24", terminal, 24))
+        evaluated = {}
+        for name, selected_values, step in snapshots:
+            if step not in evaluated:
+                restore(params, selected_values)
+                with t.inference_mode():
+                    sample = predict("validation", slice(0, 2))
+                    folded = load_student(source, weights).requires_grad_(False)
+                    shared = folded.transformer.h
+                    factors = attach_adapters(
+                        shared[1:3], True, rank=16
+                    ) + attach_adapters(shared[3:5], True, rank=16)
+                    restore(
+                        [p for p in folded.parameters() if p.requires_grad],
+                        selected_values,
+                    )
+                    fold_adapters(factors)
+                    t.testing.assert_close(
+                        folded(data["validation"][:2, :-1], use_cache=False).logits,
+                        sample,
+                        atol=4e-4,
+                        rtol=5e-5,
+                    )
+                    for i in (1, 3):
+                        assert {id(p) for p in shared[i].parameters()} == {
+                            id(p) for p in shared[i + 1].parameters()
+                        }
+                    evaluated[step] = evaluate(folded)
+            results[name] = dict(evaluated[step], fit=dict(report, selected=step))
     with weights.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
     rec = dict(
@@ -179,9 +198,10 @@ if __name__ == "__main__":
     for name in ("source", "corpus", "weights", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
+    parser.add_argument("--fixed-step", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed)
+    run(args.source, args.corpus, args.weights, args.output, args.seed, args.fixed_step)
