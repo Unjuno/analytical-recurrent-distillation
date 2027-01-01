@@ -48,3 +48,5 @@ The resource estimates exclude backend workspace and process RSS. The CPU timing
 ![Paired fidelity and latency tradeoffs](../evidence/p7-gpt2-depth/tradeoff.png)
 
 [CPU timing and storage data](../evidence/p7-gpt2-depth-resources).
+
+Eight-call prefill at batch 8 was a performance regression in this session (0.78× teacher speed). All other eight-call cells were faster than the teacher. The checkpoint reload audit reproduced all 384 held-out Top-1 predictions for the timed eight-call model.
