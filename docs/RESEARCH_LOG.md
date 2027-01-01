@@ -259,3 +259,7 @@ Adding an aligned trajectory term to the shared middle fit reduced normalized st
 ## GPT-2 checkpoint-controlled trajectory supervision
 
 On five fresh CPU splits, the fixed 24-update trajectory arm reduced aligned state NMSE by 0.00148 and changed teacher Top-1 by +0.21 pp [−0.37, +0.79]. The validation-selected Top-1 contrast was +0.36 pp [−0.34, +1.07]. WikiText greedy prefix was tied in both comparisons, and cached and uncached token choices matched at every measured position. The next ablation will isolate the latest supervised boundary to test whether equal weighting across four boundaries dilutes output-relevant signal. [Protocol and results](PHASE7_GPT2_CHECKPOINT_CONTROL.md).
+
+## GPT-2 latest-boundary supervision
+
+At 24 updates over five fresh CPU splits, latest-only supervision changed teacher Top-1 by −0.10 pp [−0.28, +0.07] versus supervision at four boundaries. Latest-only reduced call-5 normalized error versus output-only, but the four-boundary arm reached a slightly lower mean error at call 5. Greedy prefix means tied and all measured cached token choices matched uncached decoding. The next diagnostic will test whether the student suffix's sensitivity to state error explains the weak connection between state NMSE and teacher ranking. [Protocol and results](PHASE7_GPT2_LATEST_BOUNDARY.md).

@@ -32,3 +32,23 @@ The second term includes map differences and the differing context held fixed fo
 ## Execution environment
 
 Linux CPU on AMD EPYC 9V74, Python 3.12.14, PyTorch 2.16.0+cpu and Transformers 4.57.6. Eager attention and float32 were used. Each process used one PyTorch intra-op thread and set OMP and MKL to one thread. Five seeds ran concurrently within a four-CPU cgroup quota, so fit time includes contention. The guest did not expose CPU frequency through cpufreq. CUDA was unavailable. No timed inference warmup or measurement loop was used in this ablation.
+
+## Results
+
+All five trials completed. Exact test windows were disjoint across the five seeds and from the preceding two trajectory studies. Within each trial the window-identity audit found no train, validation or test overlap. The table reports held-out means at the predetermined 24th update. The frozen checkpoint averaged 22.14% teacher Top-1 on these same windows.
+
+| Objective | Teacher Top-1 | Corpus token accuracy | Teacher KL (nats/token) | Call-5 NMSE |
+|---|---:|---:|---:|---:|
+| Output only | 26.46% | 8.65% | 2.07032 | 0.17610 |
+| Four boundaries | 26.61% | 8.70% | 2.06987 | 0.17409 |
+| Latest boundary | 26.51% | 8.75% | 2.07133 | 0.17431 |
+
+The primary Top-1 difference, latest minus four boundaries, was −0.10 percentage points with a paired 95% t interval of [−0.28, +0.07]. Latest minus output-only was +0.05 pp [−0.22, +0.32]. Latest-only reduced call-5 NMSE by 0.00178 relative to output-only, with a signed difference interval of [−0.00264, −0.00092]. The difference relative to four boundaries was +0.00022 [−0.00057, +0.00101]. All three objectives selected the same updates (0, 24, 15, 21, 21) on validation. The selected-checkpoint mean Top-1 rates were 26.67%, 26.56% and 26.72%, respectively.
+
+Mean teacher-matched greedy prefixes at step 24 were 0.383 WikiText tokens and 0.56 hand-written prompt tokens for each objective. Cached and uncached decoding agreed on all 144 WikiText and 30 hand-written prompt positions per seed and condition. Maximum absolute cache-to-full logit difference across evaluated cases was 0.000145.
+
+Concentrating the auxiliary coefficient on the last supervised state did not improve final decisions under this budget. The four-boundary objective matched or exceeded its average state fit at the latest boundary. One competing explanation is that the earlier terms improve the input to the final shared pair. Another is that the state metric assigns equal importance to directions with very different effects on teacher decision margins. The next diagnostic can compare actual margin errors against state errors projected through the student suffix on held-out tokens. Training a weighted state loss would require a separate train-only calibration and a fresh test split.
+
+[Raw trials, paired statistics and figure](../evidence/p7-gpt2-latest-boundary).
+
+![Boundary errors and paired teacher Top-1](../evidence/p7-gpt2-latest-boundary/trajectory.png)
