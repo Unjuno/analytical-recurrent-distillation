@@ -199,3 +199,7 @@ Adding a validation constraint on mean greedy-prefix fidelity changed gain selec
 ## GPT-2 prompt sensitivity at fixed gains
 
 At fixed fitted readouts, the corpus-selected correction changed mean matching prefix by −0.075, 0 and +0.100 tokens across paired WikiText contexts of 4, 8 and 16 tokens. The interval of the length interaction spans zero. The same correction lost 0.300 tokens on the fixed hand-written suite, with the decrease also present outside the five frequently reused prompts. The next test will compare a teacher-free, token-local margin constraint with a fixed global gain to see whether it can retain confidence on strong baseline decisions while allowing correction on weaker ones. [Protocol and results](PHASE7_GPT2_PROMPT_SENSITIVITY.md).
+
+## GPT-2 token-local margin routing
+
+A student-margin threshold matched the fixed correction's 26.93% teacher Top-1 while applying corrections to 86.67% of held-out corpus positions. It protected two cases that fixed correction broke and missed two cases fixed correction rescued. Free generation was nearly unchanged relative to fixed correction and still worse than the frozen baseline on the repeatedly used hand-written prompts. The next test is a pre-projection router trained offline on whether the correction helps or hurts. It can choose a residual gain from the hidden state before the tied vocabulary projection, avoiding the prototype's duplicate projection. [Protocol and results](PHASE7_GPT2_MARGIN_ROUTING.md).
