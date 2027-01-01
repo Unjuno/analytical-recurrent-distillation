@@ -143,3 +143,7 @@ At fixed updates, replacing corpus suffixes with starting-student greedy continu
 ## GPT-2 fixed-weight early/late span restoration
 
 On five new input-window sets for one trained checkpoint, restoring the early teacher span improved agreement by 12.08 pp. Restoring the late span in isolation reduced agreement by 2.55 pp. Restoring both reproduces the teacher, showing strong interaction. These teacher-containing hybrids are diagnostics only. [Protocol and results](PHASE7_GPT2_SPLICE.md).
+
+## GPT-2 asymmetric teacher span allocation
+
+Under the same six-call graph, assigning four early and six late teacher blocks to the two shared pairs raised teacher-forced agreement from 23.80% to 24.79% across five matched seeds. Free generation still diverged early. Additional exact-disjoint input windows for the reloaded seed-1701 checkpoint pair showed a similar direction but higher hidden-state error. [Protocol and limits](PHASE7_GPT2_ASYMMETRIC.md).

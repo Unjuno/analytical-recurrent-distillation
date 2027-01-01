@@ -11,7 +11,7 @@ from transformers import AutoTokenizer, GPT2LMHeadModel
 
 from .gpt2_distill import fit_pair, score, teacher_states, windows
 from .gpt2_e2e import train_logits
-from .gpt2_pilot import PROMPTS, decode, paired_stage
+from .gpt2_pilot import PROMPTS, anchored_six_boundaries, decode, paired_stage
 
 
 def run(
@@ -24,6 +24,7 @@ def run(
     anchored=False,
     steps=12,
     train_windows=32,
+    early_span=5,
 ):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -42,7 +43,11 @@ def run(
     offset = int(anchored)
     boundaries = tuple((12 * i + calls // 2) // calls for i in range(calls))
     if anchored:
-        boundaries = (1, 4, 6, 9, 11) if calls == 6 else (1, 3, 4, 6, 8, 10, 11)
+        boundaries = (
+            anchored_six_boundaries(early_span)
+            if calls == 6
+            else (1, 3, 4, 6, 8, 10, 11)
+        )
     cache = (
         teacher_states(teacher, train[:, :-1], boundaries),
         teacher_states(teacher, val[:, :-1], boundaries),
@@ -64,7 +69,7 @@ def run(
                 ).logits
             targets.append(logits)
     model = (
-        paired_stage(teacher, True, calls, anchored=anchored)
+        paired_stage(teacher, True, calls, anchored=anchored, early_span=early_span)
         .eval()
         .requires_grad_(False)
     )
@@ -114,6 +119,8 @@ def run(
                 calls=calls,
                 steps=steps,
                 train_windows=train_windows,
+                early_span=early_span,
+                teacher_boundaries=boundaries,
                 window_hashes={
                     name: sha256(v.numpy().tobytes()).hexdigest()
                     for name, v in (
@@ -145,7 +152,10 @@ if __name__ == "__main__":
     parser.add_argument("--anchored", action="store_true")
     parser.add_argument("--steps", type=int, default=12)
     parser.add_argument("--train-windows", type=int, default=32)
+    parser.add_argument("--early-span", type=int, choices=(4, 5), default=5)
     args = parser.parse_args()
+    if args.early_span != 5 and not (args.calls == 6 and args.anchored):
+        parser.error("--early-span requires anchored six-call mode")
     if args.train_windows < 4:
         parser.error("at least four training windows are required")
     if args.steps < 0:
@@ -164,4 +174,5 @@ if __name__ == "__main__":
         args.anchored,
         args.steps,
         args.train_windows,
+        args.early_span,
     )
