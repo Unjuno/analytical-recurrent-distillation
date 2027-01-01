@@ -179,3 +179,7 @@ On five new window sets for the same six-call checkpoint, alternating signs for 
 ## GPT-2 input-dependent residual correction
 
 At the same 1,536-parameter budget, modulating the residual correction with a bounded elementwise function of the MLP input yielded 23.44% teacher Top-1. Its paired comparison with repeated bias (23.91%) spanned zero and its distribution metrics were worse. All five fits preserved the baseline's one-token mean greedy prefix. All 150 cached/full predictions agreed internally. The next experiment will diagnose disagreements by teacher margin and student candidate rank to distinguish ambiguous decisions from cases requiring deeper changes to the recurrent transform. [Protocol and results](PHASE7_GPT2_INPUT_MODULATION.md).
+
+## GPT-2 decision margin and candidate-rank audit
+
+On 1,920 held-out token positions, input modulation improved teacher-in-Top-100 coverage from 77.03% to 79.69%. Top-1 changed from 19.95% to 20.68%, with the paired interval spanning zero. Restricting a reranker to the original top 100 cannot reach 99% on these windows even with perfect offline selection. About 27% of modulation errors had a student gap of at most one logit, whereas 44% put the teacher choice below rank 20. The next diagnostic is whether a simple offline probe can recover those missing candidates from intermediate states. [Derivation and audit](PHASE7_GPT2_DECISION_AUDIT.md).
