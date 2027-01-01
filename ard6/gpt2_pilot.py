@@ -46,9 +46,11 @@ PROMPTS = (
 )
 
 
-def paired_stage(teacher, shared, calls):
+def paired_stage(teacher, shared, calls, anchored=False):
     if calls not in (6, 8, 12):
         raise ValueError("expected 6, 8, or 12 calls")
+    if anchored and (not shared or calls != 8):
+        raise ValueError("anchors require the shared eight-call configuration")
     span = 24 // calls
     config = copy.deepcopy(teacher.config)
     config.n_layer = calls
@@ -63,15 +65,22 @@ def paired_stage(teacher, shared, calls):
                 teacher.transformer.h[(stage + 1) * 12 // calls - 1].state_dict()
             )
         return model
-    for group in range(calls // 2):
-        source = [
-            teacher.transformer.h[span * group + j].state_dict() for j in range(span)
-        ]
+    offset = int(anchored)
+    if anchored:
+        for stage in (0, -1):
+            model.transformer.h[stage].load_state_dict(
+                teacher.transformer.h[stage].state_dict()
+            )
+        groups = [(1, 4), (4, 8), (8, 11)]
+    else:
+        groups = [(span * group, span * (group + 1)) for group in range(calls // 2)]
+    for group, (start, end) in enumerate(groups):
+        source = [teacher.transformer.h[j].state_dict() for j in range(start, end)]
         averaged = {
             name: t.stack([state[name] for state in source]).mean(0)
             for name in source[0]
         }
-        first, second = model.transformer.h[2 * group : 2 * group + 2]
+        first, second = model.transformer.h[offset + 2 * group : offset + 2 * group + 2]
         first.load_state_dict(averaged)
         for name, parameter in first.named_parameters():
             parent, _, key = name.rpartition(".")

@@ -90,8 +90,16 @@ def verify_checkpoint(root, source, corpus, weights):
         source, local_files_only=True, attn_implementation="eager"
     ).eval()
     trial = json.loads((root / "1701.json").read_text())
-    student = paired_stage(teacher, True, trial.get("calls", 6))
+    student = paired_stage(
+        teacher, True, trial.get("calls", 6), anchored=trial.get("anchored", False)
+    )
     student.load_state_dict(t.load(weights, weights_only=True))
+    if trial.get("anchored", False):
+        for index in (0, -1):
+            current = student.transformer.h[index].state_dict()
+            reference = teacher.transformer.h[index].state_dict()
+            for name in reference:
+                t.testing.assert_close(current[name], reference[name], atol=0, rtol=0)
     test = windows(corpus, tokenizer, "test", 21701, 24)
     with t.inference_mode():
         tokens = student(test[:, :-1], use_cache=False).logits.argmax(-1).tolist()

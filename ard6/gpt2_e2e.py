@@ -24,11 +24,12 @@ def train_logits(
     seed,
     steps,
     hard=False,
+    offset=0,
 ):
     """Train new factors over actual student trajectories, then fuse for inference."""
     adapters = []
-    for group in range(len(model.transformer.h) // 2):
-        first, second = model.transformer.h[2 * group : 2 * group + 2]
+    for group in range((len(model.transformer.h) - 2 * offset) // 2):
+        first, second = model.transformer.h[offset + 2 * group : offset + 2 * group + 2]
         for left, right, projections in (
             (first.attn, second.attn, ("c_attn", "c_proj")),
             (first.mlp, second.mlp, ("c_fc", "c_proj")),

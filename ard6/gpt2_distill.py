@@ -77,8 +77,8 @@ def execute(block, h):
     return result[0] if isinstance(result, tuple) else result
 
 
-def fit_pair(model, group, source, validation, shared, seed, steps):
-    first, second = model.transformer.h[2 * group : 2 * group + 2]
+def fit_pair(model, group, source, validation, shared, seed, steps, offset=0):
+    first, second = model.transformer.h[offset + 2 * group : offset + 2 * group + 2]
     adapters = []
     for left, right in ((first.attn, second.attn), (first.mlp, second.mlp)):
         for projection in (
