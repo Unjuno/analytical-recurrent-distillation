@@ -1,0 +1,7 @@
+{
+  "learned_net_gain": 30,
+  "expected_random_gain": 27.408854166666668,
+  "random_gain_lo95": 16,
+  "random_gain_hi95": 39,
+  "random_probability_at_least_learned": 0.35992131528989957
+}

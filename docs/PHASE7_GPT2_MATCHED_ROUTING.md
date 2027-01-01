@@ -15,3 +15,21 @@ done
 python -m ard6.verify_gpt2_matched_routing \
   runs/gpt2-matched-routing-new evidence/p7-gpt2-hidden-routing
 ```
+
+## Results
+
+| Selector | Teacher Top-1 | Teacher in Top-100 |
+| --- | ---: | ---: |
+| Frozen | 20.99% | 79.43% |
+| Fixed correction on all positions | 25.52% | 80.47% |
+| Uniform exact-budget random expectation | 22.42% | 79.72% |
+| Lowest baseline margin | 22.50% | 79.90% |
+| Highest baseline margin | 22.03% | 79.22% |
+| Learned hidden-state mask | 22.55% | 79.58% |
+| Teacher-aware ceiling at matched budget | 28.65% | — |
+
+Matched budgets ranged from 25–262 of 384 decisions. Across five splits, the learned mask changed teacher Top-1 by +0.13 pp relative to the uniform random expectation (descriptive paired 95% t interval −1.08 to +1.35 pp) and +0.05 pp relative to the lowest-margin selector (−1.14 to +1.25 pp). The random distribution, conditional on the five test sets and independent uniform draws, expected 27.41 net additional decisions with a central 95% range of 16–39. The learned mask added 30. The exact conditional probability that random matches or exceeds this gain is 0.360. This describes the observed sets and does not estimate an effect across a wider population.
+
+Low-margin selection captured 65 rescued decisions and also made 36 formerly correct decisions incorrect. Learned selection captured 50 rescues and broke 20 correct decisions, with nearly equal net agreement. The learned selector did not establish better routing than matched-rate random or low-margin selection. Even the teacher-aware ceiling only achieved 28.65% at these budgets, so this fixed choice of baseline versus existing residual readout cannot reach the 99% target. That ceiling is specific to these decisions and correction. No generation or resource measurement was repeated.
+
+[Replayed margins, paired results and exact random distributions](../evidence/p7-gpt2-matched-routing).
