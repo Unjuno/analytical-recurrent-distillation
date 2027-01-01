@@ -19,3 +19,7 @@ python -m ard6.verify_gpt2_global_trajectory \
   --additional-previous evidence/p7-gpt2-suffix-sensitivity \
   --fixed-step --directional
 ```
+
+## Error check
+
+For each window, (u_j) has unit Euclidean norm after flattening all positions and channels. Its projector (u_ju_j^\top) has one nonzero eigenvalue. Therefore ((u_j^\top e_j)^2\leq\|e_j\|_2^2), while an error orthogonal to (u_j) has zero projected penalty regardless of its size. Computing the loss as an inner product avoids materializing the projector. Calibration matches the initial scalar loss, and the gradient of the projected loss is confined to the chosen direction. This separates the directional intervention from an increase in rank, a changed loop count or an inference-time routing calculation. The output objective continues to cover every token position.
