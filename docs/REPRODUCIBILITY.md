@@ -142,3 +142,12 @@ python -m ard6.report runs/fitted-measure
 python -m ard6.segment_summary runs/fitted-measure
 python -m ard6.verify_init runs/fitted-new runs/fitted-measure/initial.csv
 ```
+
+## Phase 6k
+
+```bash
+python -m ard6.deep runs/freeze-new digits --freeze
+python -m ard6.bench runs/freeze-new runs/freeze-measure
+python -m ard6.report runs/freeze-measure
+python -m ard6.segment_summary runs/freeze-measure
+```

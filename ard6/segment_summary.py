@@ -31,11 +31,20 @@ def summarize(root):
     if fitted:
         seeds = range(1001, 1006)
         methods = ("translation", "translation_mean_init", "translation_ridge_init")
+    freeze = (root / "digits-1101.json").exists()
+    if freeze:
+        seeds = range(1101, 1106)
+        methods = (
+            "translation",
+            "translation_mean_init",
+            "translation_frozen",
+            "translation_mean_init_frozen",
+        )
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
         indexed = {(row["method"], row["batch"]): row for row in rows}
-        assert len(rows) == len(indexed) == 16
+        assert len(rows) == len(indexed) == 4 * (1 + len(methods))
         teacher = indexed["teacher", 1]
         with np.load(root / f"digits-{seed}.npz") as raw:
             target = raw["teacher"].argmax(1)
@@ -66,11 +75,14 @@ def summarize(root):
         )
         writer.writerows(table)
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
-    for method, baseline in (
+    comparisons = (
         [(m, methods[0]) for m in methods[1:]]
-        if local or hybrid or trajectory or anneal or fitted
+        if local or hybrid or trajectory or anneal or fitted or freeze
         else [(methods[-1], b) for b in methods[:2]]
-    ):
+    )
+    if freeze:
+        comparisons.extend([(methods[3], methods[1]), (methods[3], methods[2])])
+    for method, baseline in comparisons:
         delta = np.array([agreement[s, method] - agreement[s, baseline] for s in seeds])
         half = 2.776445 * delta.std(ddof=1) / np.sqrt(5)
         print(method, baseline, delta.mean(), delta.mean() - half, delta.mean() + half)
