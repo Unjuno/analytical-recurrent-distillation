@@ -1,0 +1,177 @@
+"""Measure the GPT-2 compressed inference graph on a fixed CPU workload."""
+
+import argparse
+import copy
+import csv
+import json
+import os
+from pathlib import Path
+import platform
+import tempfile
+from time import perf_counter_ns
+
+import numpy as np
+import torch as t
+from transformers import GPT2LMHeadModel
+
+from .bench import Peak
+from .gpt2_pilot import cache_size, six_stage
+
+
+def shallow_cache(cache):
+    result = copy.copy(cache)
+    result.layers = [copy.copy(layer) for layer in cache.layers]
+    return result
+
+
+@t.inference_mode()
+def benchmark(source, destination):
+    destination.mkdir(parents=True)
+    teacher = GPT2LMHeadModel.from_pretrained(
+        source, local_files_only=True, attn_implementation="eager"
+    ).eval()
+    models = {
+        "teacher": teacher,
+        "untied6": six_stage(teacher, False),
+        "shared6": six_stage(teacher, True),
+    }
+    payloads = {}
+    for name, model in models.items():
+        with tempfile.NamedTemporaryFile() as stream:
+            t.save(model.state_dict(), stream)
+            payloads[name] = os.fstat(stream.fileno()).st_size
+    generator = t.Generator().manual_seed(1701)
+    # Synthetic equal-length token IDs isolate inference graph costs.
+    inputs = t.randint(teacher.config.vocab_size, (128, 16), generator=generator)
+    observations = []
+    for batch in (1, 8, 32, 128):
+        tokens = inputs[:batch]
+        for operation in ("prefill", "cached_token"):
+            setups = {}
+
+            def prefill(model):
+                return lambda: model(tokens, use_cache=True, logits_to_keep=1)
+
+            def cached(model, base):
+                return lambda: model(
+                    tokens[:, -1:],
+                    past_key_values=shallow_cache(base),
+                    use_cache=True,
+                    logits_to_keep=1,
+                )
+
+            for name, model in models.items():
+                if operation == "prefill":
+                    fn = prefill(model)
+                    prior = None
+                else:
+                    prior = model(
+                        tokens[:, :-1], use_cache=True, logits_to_keep=1
+                    ).past_key_values
+                    fn = cached(model, prior)
+                for _ in range(2):
+                    fn()
+                setups[name] = (fn, prior)
+            names = tuple(models)
+            samples = {name: [] for name in names}
+            for repeat in range(7):
+                offset = repeat % len(names)
+                for name in names[offset:] + names[:offset]:
+                    fn, _ = setups[name]
+                    start = perf_counter_ns()
+                    fn()
+                    samples[name].append((perf_counter_ns() - start) / 1000)
+            for name, model in models.items():
+                fn, prior = setups[name]
+                tensors = tuple(model.parameters()) + tuple(model.buffers())
+                buffers = (
+                    []
+                    if prior is None
+                    else [(layer.keys, layer.values) for layer in prior.layers]
+                )
+                peak = Peak(tensors, (tokens, buffers))
+                with peak:
+                    out = fn()
+                weights = sum(p.nbytes for p in tensors)
+                pre_cache = 0 if prior is None else cache_size(prior)
+                if prior is not None:
+                    assert prior.get_seq_length() == 15
+                observations.append(
+                    dict(
+                        model=name,
+                        batch=batch,
+                        operation=operation,
+                        median_us=float(np.median(samples[name])),
+                        samples_us=samples[name],
+                        parameter_and_buffer_bytes=weights,
+                        serialized_bytes=payloads[name],
+                        cache_bytes=cache_size(out.past_key_values),
+                        peak_tensor_estimate=weights + pre_cache + peak.peak,
+                    )
+                )
+    (destination / "trials.json").write_text(json.dumps(observations))
+    cpu = Path("/proc/cpuinfo").read_text().split("\n\n")[0]
+    (destination / "environment.json").write_text(
+        json.dumps(
+            dict(
+                cpu=[x for x in cpu.splitlines() if "model name" in x or "MHz" in x],
+                platform=platform.platform(),
+                torch=t.__version__,
+                threads=t.get_num_threads(),
+                interop=t.get_num_interop_threads(),
+                dtype="float32",
+                backend=t.__config__.show(),
+                warmup=2,
+                repeats=7,
+                length=16,
+                checkpoint_revision=(source / "revision.txt").read_text().strip(),
+                trained=False,
+            ),
+            indent=2,
+        )
+    )
+    with (destination / "summary.csv").open("w") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(
+            [
+                "model",
+                "batch",
+                "operation",
+                "median_us",
+                "speedup",
+                "sequences_per_second",
+                "cache_bytes",
+                "peak_tensor_estimate",
+                "serialized_bytes",
+            ]
+        )
+        for row in observations:
+            teacher_row = next(
+                r
+                for r in observations
+                if r["model"] == "teacher"
+                and (r["batch"], r["operation"]) == (row["batch"], row["operation"])
+            )
+            writer.writerow(
+                [
+                    row["model"],
+                    row["batch"],
+                    row["operation"],
+                    row["median_us"],
+                    teacher_row["median_us"] / row["median_us"],
+                    row["batch"] * 1e6 / row["median_us"],
+                    row["cache_bytes"],
+                    row["peak_tensor_estimate"],
+                    row["serialized_bytes"],
+                ]
+            )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    t.set_num_threads(1)
+    t.set_num_interop_threads(1)
+    benchmark(args.source, args.output)

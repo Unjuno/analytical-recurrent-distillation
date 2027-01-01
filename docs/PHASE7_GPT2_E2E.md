@@ -12,3 +12,12 @@ done
 ```
 
 Source files and checksums are in [the local distillation protocol](PHASE7_GPT2_DISTILL.md). Add `--save-weights` for local folded checkpoint files.
+
+## CPU resource comparison
+
+Separately time the zero-shot models from the GPT-2 baseline, whose graph and deployed parameter shapes match the folded students here. The timed weights are the untrained control weights. Use one CPU thread, batch sizes 1, 8, 32 and 128 and a synthetic length-16 input. Produce the final-position logits only in both prefill and a single cached decode step. For each case, interleave model order over seven samples after two warmups. Cached timing includes a shallow metadata copy and appending one token, with the prior cache contents held constant across samples. The memory estimate includes weights, buffers, the prior KV cache and dispatch-observed tensor temporaries. It excludes backend workspace, allocator overhead and process RSS. Save the raw per-call timing samples and cached tensor bytes. This is a one-host resource comparison, independent of the quality evaluation.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_gpt2 runs/gpt2-source runs/gpt2-resources
+python -m ard6.verify_gpt2_e2e evidence/p7-gpt2-e2e evidence/p7-gpt2-distill
+```
