@@ -1,0 +1,13 @@
+{
+  "seed": 1901,
+  "checkpoint_sha256": "e8004e89a53d602598c6b1882eefd7ac24d2ee702df2046ad9371c3b2b8a8c6a",
+  "changed_keys": [
+    "transformer.h.5.attn.c_attn.weight",
+    "transformer.h.5.attn.c_proj.weight",
+    "transformer.h.5.mlp.c_fc.weight",
+    "transformer.h.5.mlp.c_proj.weight",
+    "transformer.ln_f.bias",
+    "transformer.ln_f.weight"
+  ],
+  "total_keys": 77
+}

@@ -163,3 +163,7 @@ Truncated actual folded updates from the rank-16 and rank-64 seed-1701 checkpoin
 ## GPT-2 final LayerNorm calibration
 
 On one frozen six-call checkpoint, calibrating the existing output LayerNorm improved NLL and teacher KL in all five sampled calibration sets. Teacher Top-1 rose modestly with uncertainty spanning zero. Greedy prefix fidelity did not improve. The update modifies only the existing 1,536 affine parameters and leaves cache shape unchanged. [Results](PHASE7_GPT2_NORM_CALIBRATION.md).
+
+## GPT-2 final-block calibration
+
+At equal update counts, adapting four final-block matrices alongside LayerNorm improved NLL and KL on all five matched splits. Teacher Top-1 averaged 25.57% versus 22.92% for LayerNorm calibration. The paired interval includes zero. Mean greedy prefix fell from 0.96 to 0.36 tokens across the same fixed prompts. Cache/full Top-1 remained consistent at all tested positions. The next controlled question is whether output-directed training on student continuations can improve early greedy decisions when confined to these same foldable weights. [Protocol and results](PHASE7_GPT2_FINAL_BLOCK.md).
