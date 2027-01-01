@@ -187,3 +187,7 @@ On 1,920 held-out token positions, input modulation improved teacher-in-Top-100 
 ## GPT-2 affine probes of intermediate states
 
 The call-3 probe put 13.06% of the frozen student's missing teacher candidates into its Top-100, compared with 9.61% for an equal-capacity final-state probe. The paired gain was 3.44 pp. The probes also lost candidates, so overall Top-100 coverage fell relative to the original readout. None of the missing candidates reached Top-1. The next comparison will test retaining the original score as a skip connection and using the intermediate probe only as a regularized residual correction. [Protocol and results](PHASE7_GPT2_STATE_PROBES.md).
+
+## GPT-2 skip-connected residual readouts
+
+Call-3 and final-state residual readouts both improved teacher-forced Top-1 and net Top-100 coverage over the frozen six-call checkpoint. The equal-capacity comparison gave no clear Top-1 advantage to the intermediate source. Greedy prefix regressed in every fit even though cached/full Top-1 remained consistent. The next controlled experiment will test a gain selection rule with a greedy-prefix constraint on independent validation prompts, then measure its effect on held-out trajectories and teacher-forced fidelity. [Protocol and results](PHASE7_GPT2_RESIDUAL_READOUT.md).
