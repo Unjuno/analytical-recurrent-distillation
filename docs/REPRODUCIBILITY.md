@@ -132,3 +132,13 @@ python -m ard6.bench runs/anneal-new runs/anneal-measure
 python -m ard6.report runs/anneal-measure
 python -m ard6.segment_summary runs/anneal-measure
 ```
+
+## Phase 6j
+
+```bash
+python -m ard6.deep runs/fitted-new digits --fitted
+python -m ard6.bench runs/fitted-new runs/fitted-measure
+python -m ard6.report runs/fitted-measure
+python -m ard6.segment_summary runs/fitted-measure
+python -m ard6.verify_init runs/fitted-new runs/fitted-measure/initial.csv
+```
