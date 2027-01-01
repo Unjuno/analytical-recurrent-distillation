@@ -20,13 +20,13 @@ from .gpt2_residual_readout import attach
 from .gpt2_state_probes import compare
 
 
-def fit(predict, parameters, train_ref, val_ref, seed):
+def fit_budgets(predict, parameters, train_ref, val_ref, schedule, budgets):
     opt = t.optim.AdamW(parameters, lr=0.001, weight_decay=0.0)
-    rng = t.Generator().manual_seed(seed)
     probabilities = val_ref.softmax(-1)
     labels = val_ref.argmax(-1)
-    trace, best = [], None
-    for step in range(13):
+    trace, best, outcomes = [], None, {}
+    start = perf_counter()
+    for step in range(len(schedule) + 1):
         if step % 3 == 0:
             with t.no_grad():
                 logits = predict("validation", slice(None))
@@ -41,8 +41,18 @@ def fit(predict, parameters, train_ref, val_ref, seed):
             key = (agreement, -kl, -step)
             if kl <= trace[0]["kl"] and (best is None or key > best[0]):
                 best = (key, [p.detach().clone() for p in parameters])
-        if step < 12:
-            ix = t.randint(len(train_ref), (2,), generator=rng)
+        if step in budgets:
+            outcomes[step] = (
+                dict(
+                    selected=-best[0][2],
+                    validation=list(trace),
+                    trainable_parameters=sum(p.numel() for p in parameters),
+                    seconds=perf_counter() - start,
+                ),
+                best[1],
+            )
+        if step < len(schedule):
+            ix = schedule[step]
             logits = predict("train", ix).flatten(0, 1)
             target = train_ref[ix].flatten(0, 1)
             loss = F.cross_entropy(logits, target.softmax(-1))
@@ -50,14 +60,24 @@ def fit(predict, parameters, train_ref, val_ref, seed):
             opt.zero_grad()
             loss.backward()
             opt.step()
+    return outcomes
+
+
+def restore(parameters, values):
     with t.no_grad():
-        for p, snapshot in zip(parameters, best[1], strict=True):
+        for p, snapshot in zip(parameters, values, strict=True):
             p.copy_(snapshot)
-    return dict(
-        selected=-best[0][2],
-        validation=trace,
-        trainable_parameters=sum(p.numel() for p in parameters),
-    )
+
+
+def fit(predict, parameters, train_ref, val_ref, seed):
+    rng = t.Generator().manual_seed(seed)
+    schedule = [t.randint(len(train_ref), (2,), generator=rng) for _ in range(12)]
+    report, values = fit_budgets(
+        predict, parameters, train_ref, val_ref, schedule, (12,)
+    )[12]
+    restore(parameters, values)
+    report.pop("seconds")
+    return report
 
 
 def generate_cases(model, groups, expected):
