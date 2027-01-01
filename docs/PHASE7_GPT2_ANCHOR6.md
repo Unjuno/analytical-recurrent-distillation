@@ -35,3 +35,13 @@ python -m ard6.verify_gpt2_anchor6 runs/gpt2-anchor6-new evidence/p7-gpt2-choice
 Compared with the fully averaged six-call student, freezing endpoints changed teacher agreement by +5.99 pp (descriptive paired 95% interval −3.24 to +15.21). NLL and KL improved in all five paired runs. Compared with anchored8, mean agreement fell by 4.22 pp (−10.92 to +2.48). The results show a remaining tradeoff: halving calls and KV capacity retained part of the average endpoint gain, while teacher generation fidelity remained low. The frozen six-call student had identical cached and full-prefix Top-1 at all 200 measured generated token positions. Exact-match prefixes remain much shorter than eight tokens. The protocol reuses the same small test samples and prompts and does not support population-level claims.
 
 [Five seed records and paired intervals](../evidence/p7-gpt2-anchor6).
+
+## CPU resource measurements
+
+At batch 128, anchored six-call prefill and cached decode ran 2.33× and 1.38× faster than the teacher, compared with 2.11× and 1.62× for the all-averaged six-call control in the same session. The anchored student was faster than the teacher in all eight tested cases. Its cached-decode tensor peak estimate at batch 128 was 374.1 MB, versus 345.8 MB for the averaged student and 678.0 MB for the teacher. Both six-call variants used 37.7 MB of KV tensors versus 75.5 MB for the teacher. Serialized sizes were 271.0 MB for anchored, 242.6 MB for averaged and 497.8 MB for the teacher.
+
+Times use three samples per case on one CPU host. The same-session comparison still carries substantial runtime uncertainty and the faster anchored prefill does not establish a general speed advantage over the averaged construct. Memory estimates omit allocator and backend workspace. On the quality side the longest matching greedy prefix for the anchored six-call model was one token. Thus these are resource gains at unequal quality.
+
+![Paired quality by construction](../evidence/p7-gpt2-anchor6/paired.png)
+
+[Raw timings and measured checkpoint identity](../evidence/p7-gpt2-anchor6-resources).
