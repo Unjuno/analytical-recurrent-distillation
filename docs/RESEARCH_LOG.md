@@ -107,3 +107,7 @@ Evaluated six-stage untied and six-call pair-shared compression on 20 short prom
 ## GPT-2 Small stage-local distillation
 
 Compared matched-initial untied and pair-shared 6-call students across five WikiText-2 samples. Local low-rank fitting improved held-out NLL and agreement relative to the initial models, but teacher Top-1 after training was only 8.33% and 10.52%, respectively. Cached and full-prefix decisions agreed internally on all measured steps. Free generation remained far from the teacher. [Protocol, evidence and limitations](PHASE7_GPT2_DISTILL.md).
+
+## GPT-2 Small end-to-end continuation
+
+Reproduced the local controls at all five seeds, then trained all six student stages against teacher logits. Both variants improved held-out NLL and teacher KL, while teacher Top-1 and greedy generation fidelity did not improve. Cached/full execution still matched for all tested tokens. [Protocol and results](PHASE7_GPT2_E2E.md).
