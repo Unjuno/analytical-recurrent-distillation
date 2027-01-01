@@ -24,3 +24,14 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_asymmetric \
 ```
 
 The adapter refactor was checked on a small random GPT-2 model by comparing parameters against the prior 2+2 code after two local and two global steps with matching seeds. The 3+1 smoke check also verified three aliases of the early weight tensor, a distinct late tensor, numerical cache/full consistency and cache occupancy corresponding to six calls.
+
+## Results
+
+| Middle calls | Teacher Top-1 | Teacher KL (nats/token) | NLL (nats/token) | Mean matching greedy prefix |
+|---|---:|---:|---:|---:|
+| 2 early, 2 late | 23.80% | 2.356 | 7.465 | 0.64 |
+| 3 early, 1 late | 24.32% | 2.245 | 7.349 | 0.64 |
+
+The mean paired agreement change was +0.52 pp (descriptive 95% interval −0.55 to +1.59). Paired KL and NLL differences were −0.111 and −0.116 nats/token, and both intervals crossed zero. Free generation did not improve on average. All 200 cache/full internal Top-1 comparisons matched for each arm. Both students have 67,736,832 deployed parameters, six calls, and the same KV tensor shapes. These measurements do not establish that allocating an additional early call improves fidelity at fixed total depth. The earlier teacher restoration result demonstrated sensitivity to the whole early span, while this run changes the approximation of both spans under a fixed budget.
+
+[Paired seed records and intervals](../evidence/p7-gpt2-call-allocation).
