@@ -88,6 +88,39 @@ def verify(root, fits):
                 )
         rows.append(row)
     write_summary(root, "paired", rows)
+    return rows
+
+
+def plot(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axis = plt.subplots(figsize=(6.5, 3.7), layout="constrained")
+    lengths = (4, 8, 16)
+    for index, row in enumerate(rows):
+        axis.plot(
+            lengths,
+            [row[f"corpus_minus_baseline_wiki{n}"] for n in lengths],
+            "o-",
+            alpha=0.5,
+            label="Per split" if index == 0 else None,
+        )
+    axis.plot(
+        lengths,
+        [mean(r[f"corpus_minus_baseline_wiki{n}"] for r in rows) for n in lengths],
+        "o-",
+        color="black",
+        linewidth=2,
+        label="Mean",
+    )
+    axis.axhline(0, color="0.6", linewidth=1)
+    axis.set(
+        xticks=lengths,
+        xlabel="Prompt length (tokens)",
+        ylabel="Change in matching greedy prefix (tokens)",
+    )
+    axis.legend(frameon=False)
+    fig.savefig(root / "context-interaction.png", dpi=160)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -95,4 +128,4 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("fits", type=Path)
     args = parser.parse_args()
-    verify(args.root, args.fits)
+    plot(args.root, verify(args.root, args.fits))
