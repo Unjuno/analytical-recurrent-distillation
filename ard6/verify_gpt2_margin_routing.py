@@ -91,6 +91,22 @@ def verify(root, prior):
                 row[f"{name}_{group}_first"] = mean(v > 0 for v in values)
                 row[f"{name}_{group}_routed"] = routed / queries
                 row[f"{name}_{group}_cache_matches"] = matches
+        fixed = rec["results"]["fixed"]["ids"]
+        routed = rec["results"]["routed"]
+        assert all(
+            not m or x == y
+            for m, x, y in zip(routed["mask"], routed["ids"], fixed, strict=True)
+        )
+        for selected, name in ((True, "selected"), (False, "protected")):
+            cases = [
+                (b, f, y)
+                for m, b, f, y in zip(
+                    routed["mask"], baseline["ids"], fixed, labels, strict=True
+                )
+                if m == selected
+            ]
+            row[f"{name}_fixed_rescues"] = sum(b != y and f == y for b, f, y in cases)
+            row[f"{name}_fixed_breaks"] = sum(b == y and f != y for b, f, y in cases)
         for key in ("agreement", "top100", "wiki_prefix", "hand_prefix"):
             for control in ("baseline", "fixed"):
                 row[f"routed_minus_{control}_{key}"] = (
