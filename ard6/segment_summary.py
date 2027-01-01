@@ -40,6 +40,15 @@ def summarize(root):
             "translation_frozen",
             "translation_mean_init_frozen",
         )
+    step_bias = (root / "digits-1201.json").exists()
+    if step_bias:
+        seeds = range(1201, 1206)
+        methods = (
+            "translation",
+            "translation_mean_init",
+            "translation_step",
+            "translation_mean_init_step",
+        )
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
@@ -77,10 +86,10 @@ def summarize(root):
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
     comparisons = (
         [(m, methods[0]) for m in methods[1:]]
-        if local or hybrid or trajectory or anneal or fitted or freeze
+        if local or hybrid or trajectory or anneal or fitted or freeze or step_bias
         else [(methods[-1], b) for b in methods[:2]]
     )
-    if freeze:
+    if freeze or step_bias:
         comparisons.extend([(methods[3], methods[1]), (methods[3], methods[2])])
     for method, baseline in comparisons:
         delta = np.array([agreement[s, method] - agreement[s, baseline] for s in seeds])

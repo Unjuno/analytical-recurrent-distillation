@@ -24,6 +24,22 @@ class Checks(unittest.TestCase):
                 self.assertIs(call.args[1], layers[1][0])
         t.testing.assert_close(logits, x * 1.25**3)
 
+    def test_step_specific_bias_keeps_shared_matrix(self):
+        x = t.ones(2, 4)
+        weight = t.eye(4)
+        layers = [(weight, None)] * 3
+        biases = t.arange(3, dtype=t.float32)[:, None].expand(3, 4)
+        expected = x
+        for bias in biases:
+            expected = 1.25 * expected + 0.25 * bias
+        with patch("ard6.deep.F.linear", wraps=t.nn.functional.linear) as linear:
+            logits = forward(dict(layers=layers, calls=3, step_biases=biases), x)
+            self.assertEqual(linear.call_count, 5)
+            for call, bias in zip(linear.call_args_list[1:4], biases):
+                self.assertIs(call.args[1], weight)
+                t.testing.assert_close(call.args[2], bias)
+        t.testing.assert_close(logits, expected)
+
     def test_composition(self):
         t.manual_seed(4)
         x = t.randn(20, 32)

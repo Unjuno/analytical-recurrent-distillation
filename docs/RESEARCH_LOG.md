@@ -79,3 +79,7 @@ Compared recurrent initialization by random weights, arithmetic teacher-block av
 ## Phase 6k
 
 Replicated average initialization and crossed it with frozen teacher endpoints. All four arms passed two of five seeds across all batch sizes. Verified the frozen maps exactly in the saved checkpoints. [Protocol and results](PHASE6K.md).
+
+## Phase 6l
+
+Crossed initialization with step-specific bias in a shared recurrent matrix. Average initialization plus individualized biases averaged 99.29% fidelity and passed all batches for four of five seeds. The causal effect of bias alone was uncertain. [Protocol and results](PHASE6L.md).
