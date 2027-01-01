@@ -38,3 +38,11 @@ The shared change in agreement was −1.82 pp (descriptive paired 95% interval �
 ![Paired fidelity and generation results](../evidence/p7-gpt2-e2e/paired.png)
 
 [Raw trials and paired intervals](../evidence/p7-gpt2-e2e).
+
+## CPU resource results
+
+The 24 configurations span three models, four batch sizes and two operations. The shared graph was faster than the teacher in all cases. At batch 128, shared prefill was 2.09× faster and the cached token step 1.83× faster. Estimated peak tensor storage fell from 795.2 to 458.3 MB for prefill and from 829.0 to 421.3 MB for the cached step. The lengths are the same, so cached tensor bytes drop from 151.0 to 75.5 MB at batch 128. At batch one the prefill and cached steps were 1.81× and 1.64× faster. All MB units here are decimal.
+
+The shared serialized zero-shot checkpoint measured 242.6 MB versus 497.8 MB for the teacher. MAC estimates count dense attention projections, score/value products, FFN projections and the single final-position vocabulary readout. The reduced model retained 51.4% of the teacher's per-sequence MACs at prefill and 65.6% in cached decode for these lengths. The latter reflects the unchanged vocabulary readout. Estimated FLOPs are twice MACs. These fixed-length measurements use one host and seven samples per cell. They do not include tokenization, variable-length serving overhead or system peak memory, and the zero-shot student graphs used for timing do not meet the quality criterion.
+
+[Raw CPU resource measurements and environment](../evidence/p7-gpt2-resources).
