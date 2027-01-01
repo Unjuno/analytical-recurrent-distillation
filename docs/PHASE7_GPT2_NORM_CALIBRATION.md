@@ -15,3 +15,12 @@ done
 ```
 
 [Model and dataset hashes](PHASE7_GPT2_DISTILL.md) and [starting checkpoint reconstruction](PHASE7_GPT2_BUDGET.md).
+
+Recompute the paired summaries and disjoint-window audit with:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_norm_calibration \
+  evidence/p7-gpt2-norm-calibration --windows runs/gpt2-source runs/wikitext2
+```
+
+The audit checks checkpoint identity, validation-based selection, unchanged parameter counts and exact-match greedy prefixes. The reported paired intervals are descriptive and do not estimate training variability of the frozen recurrent base.
