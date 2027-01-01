@@ -20,3 +20,16 @@ python -m ard6.verify_gpt2_anchor runs/gpt2-anchor-new evidence/p7-gpt2-depth \
 ```
 
 [Source hashes](PHASE7_GPT2_DISTILL.md) and [eight-call control](PHASE7_GPT2_DEPTH.md).
+
+## Held-out quality
+
+| Eight-call construction | Teacher Top-1 | KL (nats/token) | NLL (nats/token) | Mean matching greedy prefix |
+|---|---:|---:|---:|---:|
+| Four averaged pairs | 13.80% | 3.48 | 8.44 | 0.40 |
+| Frozen endpoints and three averaged pairs | 21.72% | 2.57 | 7.60 | 0.56 |
+
+Agreement improved in all five paired runs. The mean change was +7.92 pp (descriptive 95% interval +4.58 to +11.26 pp). Mean NLL changed by −0.84 (−1.13 to −0.55) and KL by −0.91 (−1.27 to −0.55). Free generation still diverged within the first three tokens of every prompt. The mean common prefix difference was +0.16 tokens (−0.05 to +0.37). Cached/full Top-1 matched internally at all 200 checked tokens per architecture. Maximum absolute cached/full logit error was 1.45e−4 for the frozen-endpoint construction.
+
+This shows a measurable paired distribution and decision advantage for the combined architecture and training change. The design retains more unique blocks and changes which teacher layers are averaged, so this experiment cannot identify the effect of freezing alone. The architecture invokes eight blocks, falling short of a 50% call count reduction. Quality remains far from preserving teacher generation.
+
+[Raw runs and paired summaries](../evidence/p7-gpt2-anchor).
