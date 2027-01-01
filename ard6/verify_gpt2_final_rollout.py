@@ -27,7 +27,12 @@ def compare(output, control):
             rollout["generation"], corpus["generation"], strict=True
         ):
             assert actual["teacher_tokens"] == expected["teacher_tokens"]
-        row = dict(seed=seed)
+        assert (
+            rollout["training"]["validation"][0] == corpus["training"]["validation"][0]
+        )
+        row = dict(
+            seed=seed, changed_input_tokens=rollout["training"]["changed_input_tokens"]
+        )
         for name, trial in (("corpus", corpus), ("rollout", rollout)):
             training = trial["training"]
             assert [x["step"] for x in training["validation"]] == list(range(0, 33, 4))
@@ -56,8 +61,9 @@ def compare(output, control):
                     (i for i, (a, b) in enumerate(pairs) if a != b), 6
                 )
             row[f"{name}_prefix"] = mean(x["prefix"] for x in samples)
+            row[f"{name}_first_token_match"] = mean(x["prefix"] >= 1 for x in samples)
             row[f"{name}_cache_matches"] = sum(x["cache_matches"] for x in samples)
-        for key in ("agreement", "nll", "kl", "prefix"):
+        for key in ("agreement", "nll", "kl", "prefix", "first_token_match"):
             row[f"delta_{key}"] = row[f"rollout_{key}"] - row[f"corpus_{key}"]
         rows.append(row)
     write_summary(output, "paired", rows)
