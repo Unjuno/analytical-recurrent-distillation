@@ -33,3 +33,11 @@ Agreement improved in all five paired runs. The mean change was +7.92 pp (descri
 This shows a measurable paired distribution and decision advantage for the combined architecture and training change. The design retains more unique blocks and changes which teacher layers are averaged, so this experiment cannot identify the effect of freezing alone. The architecture invokes eight blocks, falling short of a 50% call count reduction. Quality remains far from preserving teacher generation.
 
 [Raw runs and paired summaries](../evidence/p7-gpt2-anchor).
+
+## CPU resources
+
+At batch 128 the anchored student was 1.32× faster on prefill and 1.45× faster for a cached token than the teacher. The completely averaged eight-call control was 1.69× and 1.55× faster in the same session. Its cached decode peak estimate was 399.8 MB versus 428.2 MB with frozen endpoint blocks and 678.0 MB in the teacher (decimal MB). Both eight-call models have the same KV occupancy, 50.3 MB compared with the teacher's 75.5 MB in the batch-128 tests. Serialized storage was 299.3 MB for anchored, 271.0 MB for averaged, and 497.8 MB for teacher. The anchored model was slower than the teacher in prefill at batch 1 and cached decode at batches 1 and 8. Three timings per condition on one CPU host give limited evidence about small differences in runtime, and the memory estimate excludes process RSS.
+
+![Paired fidelity and free generation](../evidence/p7-gpt2-anchor/paired.png)
+
+[Timing samples and checkpoint identities](../evidence/p7-gpt2-anchor-resources).

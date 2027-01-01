@@ -119,3 +119,7 @@ Adding a hard teacher-label term increased mean teacher agreement to 11.51% from
 ## GPT-2 shared call-depth comparison
 
 Compared six versus eight shared calls on matched WikiText-2 samples and executed a same-session CPU comparison of trained checkpoints. Eight calls increased mean agreement from 11.51% to 13.80%, with a paired interval crossing zero and little free-generation gain. It consumed more time and stored more KV than six calls. Both remain far from the teacher generation target. [Results and limits](PHASE7_GPT2_DEPTH.md).
+
+## GPT-2 frozen endpoint blocks at eight calls
+
+Preserving the teacher's first and last blocks increased mean teacher Top-1 from 13.80% to 21.72% over five matched samples, with improved NLL and KL. Generation still diverged by its third token. The new construction has one additional unique block, and its CPU latency sometimes exceeded the teacher at low batch sizes. [Protocol and results](PHASE7_GPT2_ANCHOR.md).
