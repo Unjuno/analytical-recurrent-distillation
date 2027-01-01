@@ -99,7 +99,7 @@ def optimize(model, data, reference=None, epochs=25):
     return history, perf_counter() - start
 
 
-def run(seed, output):
+def run(seed, output, checkpoints=None):
     t.manual_seed(seed)
     data = dataset(seed)
     teacher = Network(Context(), [block() for _ in range(8)], 8)
@@ -115,6 +115,12 @@ def run(seed, output):
         model.readout.load_state_dict(teacher.readout.state_dict())
         records[name] = optimize(model, data, teacher)
         models[name] = model
+    if checkpoints is not None:
+        checkpoints.mkdir(parents=True, exist_ok=True)
+        t.save(
+            {name: model.state_dict() for name, model in models.items()},
+            checkpoints / f"{seed}.pt",
+        )
     x, y = data[-1]
     with t.inference_mode():
         target = teacher(x)
@@ -144,9 +150,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("seed", type=int)
+    parser.add_argument("--checkpoints", type=Path)
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.seed, args.output)
+    run(args.seed, args.output, args.checkpoints)
