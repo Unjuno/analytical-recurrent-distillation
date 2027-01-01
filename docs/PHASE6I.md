@@ -1,0 +1,5 @@
+# Phase 6i
+
+Replicate Phase 6h trajectory matching against the output-only control on Digits seeds 901–905. Compare a new alternative that linearly decays the trajectory coefficient from one at epoch zero to zero at epoch 30 and then optimizes only the output objective. Use the same teacher, translated inputs, student initialization, teacher queries, checkpoint selection and 60 training epochs. Both state variants match student stages 1, 2 and 3 against teacher stages 3, 5 and 8. Compare all resource gates over batches 1, 8, 32 and 128 with the original Dense thresholds.
+
+State supervision may be most helpful while the student organizes intermediate representations. Continued state matching may compete with the final decision loss. The alternative is that its regularization needs to persist late in training. Checkpoint selection uses validation teacher agreement, so selected checkpoints can precede the end of coefficient decay. The five fresh partitions overlap earlier splits through the finite Digits dataset. Tests use seed-level paired differences and descriptive intervals.
