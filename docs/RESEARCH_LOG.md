@@ -67,3 +67,7 @@ Tested 25% and 50% original-image label mixing at fixed translation and distilla
 ## Phase 6h
 
 Paired final-state and three-point trajectory supervision against output-only distillation. Trajectory matching passed all batches on four of five fresh Digits splits and reduced KL. Seed 802 failed the accuracy and teacher agreement gates. [Protocol and results](PHASE6H.md).
+
+## Phase 6i
+
+Replicated trajectory matching on five fresh Digits splits and tested linear loss decay. Constant matching did not reproduce the four passing splits from Phase 6h. Decay passed three. [Protocol and results](PHASE6I.md).

@@ -28,6 +28,7 @@ def train(
     local=False,
     hybrid=False,
     trajectory=False,
+    anneal=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -49,6 +50,8 @@ def train(
         modes = ("teacher", "translation", "translation_label25", "translation_label50")
     if trajectory:
         modes = ("teacher", "translation", "translation_final", "translation_path")
+    if anneal:
+        modes = ("teacher", "translation", "translation_path", "translation_anneal")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -101,6 +104,7 @@ def train(
                     "translation_label50",
                     "translation_final",
                     "translation_path",
+                    "translation_anneal",
                 )
                 if segment:
                     low = u
@@ -185,6 +189,9 @@ def train(
                         loss = loss + errors[-1]
                     elif mode == "translation_path":
                         loss = loss + errors.mean()
+                    elif mode == "translation_anneal":
+                        duration = epochs // 2
+                        loss = loss + max(0.0, 1 - ep / duration) * errors.mean()
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -221,12 +228,15 @@ if __name__ == "__main__":
     root.mkdir(parents=True, exist_ok=True)
     boundary = "--boundary" in sys.argv
     mixture = "--mixture" in sys.argv
-    trajectory = "--trajectory" in sys.argv
+    anneal = "--anneal" in sys.argv
+    trajectory = "--trajectory" in sys.argv or anneal
     hybrid = "--hybrid" in sys.argv or trajectory
     local = "--local" in sys.argv or hybrid
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(801, 806)
+        range(901, 906)
+        if anneal
+        else range(801, 806)
         if trajectory
         else range(701, 706)
         if hybrid
@@ -257,6 +267,7 @@ if __name__ == "__main__":
                     local,
                     hybrid,
                     trajectory,
+                    anneal,
                 ),
                 f,
             )
