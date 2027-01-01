@@ -23,3 +23,15 @@ Rebuild the tables using `python -m ard6.verify_gpt2_distill evidence/p7-gpt2-di
 | Train | `e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7` |
 | Validation | `204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c` |
 | Test | `5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91` |
+
+## Results
+
+Both students started with identical test predictions and 0% teacher Top-1 agreement. Local validation improved in all 30 fitted pairs and selected a nonzero update in every case. On held-out tokens, the trained untied model reached 8.33% agreement and the shared model 10.52%. The paired shared-minus-untied difference was +2.19 pp with a descriptive 95% t interval of −1.48 to +5.86 pp. Token NLL fell from 11.11 to 8.59 nats for untied and 8.88 for shared. The teacher NLL was 5.43. Teacher-to-student KL fell from 6.14 to 3.66 and 3.97 nats, respectively. The shared variant uses 60,648,960 deployed parameters versus 81,912,576 in the depth-matched untied control. Although its mean Top-1 fidelity was slightly higher, both NLL and KL were worse than the untied variant.
+
+Each model's cached argmax matched its own full-prefix argmax at all 200 evaluated steps across seeds and prompts. The maximum logit difference was 1.60e−4 for untied and 1.53e−4 for shared. The mean matched prefix against teacher generation was 0.20 tokens for untied and 0.40 for shared, out of eight. The longest prefixes were one and two tokens. Correct caches and reduced local state loss therefore did not yield usable teacher fidelity. The comparison leaves open whether optimizing with actual upstream student states and end-to-end teacher targets can close the remaining distribution shift. Deployment latency and peak memory for the trained GPT-2 students remain unmeasured.
+
+The recorded seed count is five. The one-update smoke check at seed 1700 is retained separately and excluded from the results. The wall times include contention from concurrent training.
+
+![Paired changes in held-out metrics](../evidence/p7-gpt2-distill/paired.png)
+
+[All raw trials and summary](../evidence/p7-gpt2-distill).

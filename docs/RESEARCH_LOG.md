@@ -103,3 +103,7 @@ The regenerated FFN pilot measured lower CPU latency and estimated peak tensor b
 ## GPT-2 Small zero-shot baseline
 
 Evaluated six-stage untied and six-call pair-shared compression on 20 short prompts. Cached and uncached greedy decisions matched for each model and the compressed models halved cached tensor bytes. Teacher fidelity and free generation failed under both zero-shot methods. [Protocol and outcomes](PHASE7_GPT2.md).
+
+## GPT-2 Small stage-local distillation
+
+Compared matched-initial untied and pair-shared 6-call students across five WikiText-2 samples. Local low-rank fitting improved held-out NLL and agreement relative to the initial models, but teacher Top-1 after training was only 8.33% and 10.52%, respectively. Cached and full-prefix decisions agreed internally on all measured steps. Free generation remained far from the teacher. [Protocol, evidence and limitations](PHASE7_GPT2_DISTILL.md).
