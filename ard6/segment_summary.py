@@ -19,6 +19,10 @@ def summarize(root):
     )
     if hybrid:
         methods = ("translation", "translation_label25", "translation_label50")
+    trajectory = (root / "digits-801.json").exists()
+    if trajectory:
+        seeds = range(801, 806)
+        methods = ("translation", "translation_final", "translation_path")
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
@@ -56,7 +60,7 @@ def summarize(root):
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
     for method, baseline in (
         [(m, methods[0]) for m in methods[1:]]
-        if local or hybrid
+        if local or hybrid or trajectory
         else [(methods[-1], b) for b in methods[:2]]
     ):
         delta = np.array([agreement[s, method] - agreement[s, baseline] for s in seeds])
