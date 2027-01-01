@@ -116,6 +116,26 @@ def verify(output, prior):
         )
         rows.append(row)
     write_summary(output, "paired", rows)
+    combined = {0: 1.0}
+    for dist in distributions.values():
+        next_dist = defaultdict(float)
+        for a, pa in combined.items():
+            for b, pb in dist.items():
+                next_dist[a + b] += pa * pb
+        combined = next_dist
+    observed = sum(row["learned_rescues"] - row["learned_breaks"] for row in rows)
+    summary = dict(
+        learned_net_gain=observed,
+        expected_random_gain=sum(k * p for k, p in combined.items()),
+        random_gain_lo95=quantile(combined, 0.025),
+        random_gain_hi95=quantile(combined, 0.975),
+        random_probability_at_least_learned=sum(
+            p for k, p in combined.items() if k >= observed
+        ),
+    )
+    (output / "random-aggregate.json").write_text(
+        json.dumps(summary, indent=2) + chr(10)
+    )
     with (output / "exact-random.csv").open("w") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(("seed", "top1_count_change", "probability"))
