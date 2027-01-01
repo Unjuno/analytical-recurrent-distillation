@@ -38,6 +38,12 @@ def verify(root, fits):
         row = dict(seed=seed, prior_probe_window_overlap=len(seen & hashes))
         seen.update(hashes)
         assert set(new["results"]) == set(GROUPS)
+        shortest = new["results"]["wiki4"]["teacher"][0]
+        for n in (8, 16):
+            reference = new["results"][f"wiki{n}"]["teacher"][0]
+            row[f"teacher_first_unchanged_at{n}"] = mean(
+                a[0] == b[0] for a, b in zip(shortest, reference, strict=True)
+            )
         for name, alpha in new["alphas"].items():
             hand = []
             for group in GROUPS:
