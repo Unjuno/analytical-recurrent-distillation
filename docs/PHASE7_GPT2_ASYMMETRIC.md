@@ -24,3 +24,14 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_asymmetric \
 ```
 
 The reload audit rebuilds training, validation and original test windows from the pinned corpus, checks their token hashes, verifies the teacher's frozen endpoint weights in both checkpoints, and reproduces original test Top-1 IDs. Each of five alternate sets has 24 windows, excluding exact duplicates of any original test window or other alternate window. This is not a second set of training seeds. Resource timing is not repeated because only the trained weights and teacher-span assignments differ.
+
+## Five-seed fidelity
+
+| Teacher span allocation | Top-1 agreement | NLL (nats/token) | Teacher KL (nats/token) | Mean same greedy prefix |
+|---|---:|---:|---:|---:|
+| 5 early, 5 late | 23.80% | 7.465 | 2.356 | 0.64 |
+| 4 early, 6 late | 24.79% | 7.409 | 2.351 | 0.72 |
+
+Agreement improved for all five matched seeds, by a mean of 0.99 pp (descriptive paired 95% interval +0.29 to +1.69). The paired NLL and KL intervals crossed zero. Greedy prefix length reached at most two tokens in either arm, and its paired change interval crossed zero. All 200 measured cache/full Top-1 comparisons matched internally in both configurations. The new allocation has exactly the same 67,736,832 parameters, six calls and per-stage cache format. It modestly improved this teacher-forced decision metric under the fixed budget. It did not preserve free generation.
+
+[Per-seed outputs and paired statistics](../evidence/p7-gpt2-asymmetric).
