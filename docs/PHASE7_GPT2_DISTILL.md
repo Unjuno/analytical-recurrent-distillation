@@ -15,3 +15,11 @@ done
 ```
 
 The GPT-2 source files follow [the pinned baseline](PHASE7_GPT2.md). Place the three WikiText-2 files under `runs/wikitext2` as `train.parquet`, `validation.parquet` and `test.parquet`. Obtain them from `Salesforce/wikitext` under `wikitext-2-raw-v1` at the stated revision.
+
+Rebuild the tables using `python -m ard6.verify_gpt2_distill evidence/p7-gpt2-distill`. SHA-256 checksums of the Parquet files used here:
+
+| Split | SHA-256 |
+|---|---|
+| Train | `e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7` |
+| Validation | `204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c` |
+| Test | `5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91` |
