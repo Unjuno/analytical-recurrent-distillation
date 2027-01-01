@@ -34,3 +34,13 @@ The reload check also verifies the original test predictions from both stored ch
 | 128 windows | 23.49% | 7.45 | 2.40 | 0.64 |
 
 The paired Top-1 change was −0.31 pp, with a descriptive 95% interval −2.13 to +1.51 pp. NLL changed by −0.015 nats/token and KL by +0.048, with both paired intervals crossing zero. Internally cached and uncached Top-1 agreed for all 200 generated positions for each budget. This fixed-update experiment did not show a clear gain from a larger pool. More distinct windows can be sampled, while individual windows are visited less often. A comparison that scales the number of updates along with the pool size would answer a different question.
+
+## Additional exact-disjoint test windows
+
+Both seed-1701 checkpoints reproduced their saved original test Top-1 predictions. Token hashes verified the shared 32-window prefix and unchanged validation/test inputs for all five runs. The sampled train, validation and test sets had no exact 17-token duplicates between partitions within a seed. The additional 120 test windows were exact-disjoint from the original test windows and each other.
+
+On the additional windows for seed 1701, the 128-window training model agreed with the teacher on 23.07% of positions versus 20.26% for the 32-window model. The mean change was +2.81 pp, with agreement improvements in all five new window groups. NLL fell from 7.50 to 7.40 and KL from 2.41 to 2.34. These groups sample evaluation inputs for the same two fitted checkpoints. Their variation does not estimate training-seed variation. The additional finding therefore shows a benefit for one training seed without overturning the lack of a consistent five-seed gain.
+
+![Training pool effects on original and additional holdouts](../evidence/p7-gpt2-data-budget/data-budget.png)
+
+[Raw results, checkpoint hashes and tables](../evidence/p7-gpt2-data-budget).
