@@ -43,3 +43,7 @@ Trained 15 fresh teachers and evaluated 780 paired CPU configurations. [Manuscri
 ## Phase 6b
 
 Predeclared protocol in bc587e4. Ran five fresh seeds per task, 75 fitted models and 300 CPU measurements. Nonlinear recurrent students met all gates on shell and spiral against ten-stage teachers. No method passed every Digits seed. The [report](PHASE6B.md) covers matched shallow controls, paired uncertainty, post hoc margin diagnostics and limitations. No GPU or Transformer work was performed.
+
+## Phase 6c
+
+Five Digits splits and 120 CPU measurements. Training-margin weighting improved mean agreement by 0.22 pp over uniform interpolation. No method passed all five seeds. Cross-class interpolation did not improve mean agreement. See [protocol and results](PHASE6C.md). The Transformer prerequisite remains open.

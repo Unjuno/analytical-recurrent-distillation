@@ -8,7 +8,9 @@ import matplotlib.pyplot as plt
 def report(root):
     groups = defaultdict(list)
     deep = (root / "digits-201.json").exists()
-    first = 201 if deep else 101
+    boundary = (root / "digits-301.json").exists()
+    deep = deep or boundary
+    first = 301 if boundary else 201 if deep else 101
     for f in sorted(root.glob("*-*.json")):
         data = json.loads(f.read_text())
         rows = data["rows"]
@@ -43,7 +45,7 @@ def report(root):
                     and r["file_bytes"] < ref["file_bytes"]
                 )
                 groups[r["task"], m, b].append(r)
-    assert len(groups) == (60 if deep else 156)
+    assert len(groups) == (24 if boundary else 60 if deep else 156)
     with (root / "summary.csv").open("w") as out:
         w = csv.writer(out, lineterminator="\n")
         w.writerow("task method batch metric mean median min max lo95 hi95".split())
@@ -56,8 +58,17 @@ def report(root):
                 a = x.mean()
                 e = 2.776445 * x.std(ddof=1) / np.sqrt(5)
                 w.writerow([*key, k, a, np.median(x), min(x), max(x), a - e, a + e])
-    fig, axes = plt.subplots(1, 3, figsize=(13, 5), sharey=True, layout="constrained")
-    for ax, task in zip(axes, ["digits", "shell", "spiral"]):
+    tasks = ["digits"] if boundary else ["digits", "shell", "spiral"]
+    fig, axes = plt.subplots(
+        1,
+        len(tasks),
+        figsize=(5 if boundary else 13, 5),
+        sharey=True,
+        layout="constrained",
+        squeeze=False,
+    )
+    axes = axes[0]
+    for ax, task in zip(axes, tasks):
         for b in (1, 8, 32, 128):
             g = {m: r for (t, m, n), r in groups.items() if t == task and b == n}
             ax.plot(

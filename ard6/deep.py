@@ -16,13 +16,19 @@ def forward(p, x, trace=False):
     return (logits, h, p["calls"]) if trace else logits
 
 
-def train(task, seed):
+def train(task, seed, boundary=False, wide=False):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
     models = {}
     times = {}
     history = {}
-    for mode in ("teacher", "shallow", "labels", "distill", "mix"):
+    modes = (
+        ("teacher", "shallow", "mix", "margin", "boundary", "boundary_margin")
+        if boundary
+        else ("teacher", "shallow", "labels", "distill", "mix")
+    )
+    for mode in modes:
+        width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
         teacher = mode == "teacher"
         calls = 8 if teacher else 3
@@ -30,9 +36,9 @@ def train(task, seed):
         t.manual_seed(seed)
         net = nn.ModuleList(
             [
-                nn.Linear(x.size(1), 128),
-                *[nn.Linear(128, 128) for _ in range(count)],
-                nn.Linear(128, c),
+                nn.Linear(x.size(1), width),
+                *[nn.Linear(width, width) for _ in range(count)],
+                nn.Linear(width, c),
             ]
         )
         p = dict(mode=mode, calls=calls, layers=[(a.weight, a.bias) for a in net])
@@ -41,7 +47,10 @@ def train(task, seed):
             with t.no_grad():
                 for j in [0, -1]:
                     for a, b in zip(p["layers"][j], w[j]):
-                        a.copy_(b)
+                        if a.ndim == 2:
+                            a[: b.shape[0], : b.shape[1]].copy_(b)
+                        else:
+                            a[: b.shape[0]].copy_(b)
         opt = t.optim.AdamW(net.parameters(), lr=0.003)
         epochs = 30 if task == "shell" else 60
         scheduler = t.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
@@ -52,21 +61,31 @@ def train(task, seed):
         for ep in range(epochs):
             for idx in t.randperm(len(X)).split(128 if task == "digits" else 512):
                 u = X[idx]
-                if mode == "mix":
+                if mode in ("mix", "margin", "boundary", "boundary_margin"):
                     alpha = t.rand((len(idx), 1), generator=mixgen) * 0.5
-                    u = t.cat([u, u.lerp(u.roll(1, 0), alpha)])
+                    partner = (
+                        X[neighbors[idx]]
+                        if mode.startswith("boundary")
+                        else u.roll(1, 0)
+                    )
+                    u = t.cat([u, u.lerp(partner, alpha)])
                 out = forward(p, u)
                 if teacher or mode == "labels":
                     loss = F.cross_entropy(out, Y[idx])
                 else:
                     ref = (
                         forward(models["teacher"], u)
-                        if mode == "mix"
+                        if mode in ("mix", "margin", "boundary", "boundary_margin")
                         else train_logits[idx]
                     )
-                    loss = 4 * F.cross_entropy(
-                        out / 2, (ref / 2).softmax(1)
-                    ) + 0.25 * F.cross_entropy(out, ref.argmax(1))
+                    losses = 4 * F.cross_entropy(
+                        out / 2, (ref / 2).softmax(1), reduction="none"
+                    ) + 0.25 * F.cross_entropy(out, ref.argmax(1), reduction="none")
+                    if mode.endswith("margin"):
+                        top = ref.topk(2).values
+                        weight = 1 + 4 * (-(top[:, 0] - top[:, 1]) / 2).exp()
+                        losses = losses * (weight / weight.mean())
+                    loss = losses.mean()
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -87,6 +106,12 @@ def train(task, seed):
                     )
         if teacher:
             train_logits = forward(models[mode], X)
+            if boundary:
+                classes = train_logits.argmax(1)
+                distance = t.cdist(X, X).masked_fill(
+                    classes[:, None] == classes[None, :], float("inf")
+                )
+                neighbors = distance.argmin(1)
             val_top = forward(models[mode], V).argmax(1)
         times[mode] = perf_counter() - start
     return models, times, x[te], y[te], history
@@ -95,8 +120,9 @@ def train(task, seed):
 if __name__ == "__main__":
     root = Path(sys.argv[1])
     root.mkdir(parents=True, exist_ok=True)
-    for s in range(201, 206):
+    boundary = "--boundary" in sys.argv
+    for s in range(301, 306) if boundary else range(201, 206):
         task = sys.argv[2]
         print(task, s, flush=True)
         with (root / f"{task}-{s}.pt").open("xb") as f:
-            t.save(train(task, s), f)
+            t.save(train(task, s, boundary, "--wide" in sys.argv), f)

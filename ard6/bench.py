@@ -75,7 +75,8 @@ def measure(p, x, c):
         router.append(sum(z - a for a, z in zip(clock[::2], clock[1::2])) * 1e6)
     calls = run(p, x, True)[2]
     if deep:
-        mac = d * 128 + calls * 128**2 + 128 * c
+        width = len(p["layers"][0][1])
+        mac = d * width + calls * width**2 + width * c
         depth = calls + 2
     elif mode == "teacher":
         mac = d * 128 + 4 * 128**2 + 128 * c
@@ -138,7 +139,7 @@ def main(src, dest):
     )
     (root / "environment.json").write_text(json.dumps(env, indent=2))
     paths = sorted(Path(src).glob("*.pt"))
-    assert len(paths) == 15
+    assert len(paths) in (5, 15)
     for path in paths:
         task, s = path.stem.split("-")
         models, times, x, y, choice = t.load(path, weights_only=True)
@@ -152,6 +153,7 @@ def main(src, dest):
             l, h, calls = run(p, x, True)
             if name == "teacher":
                 h = target
+            h = h[:, : target.shape[1]]
             raw[name] = l.numpy()
             raw[name + "_mse"] = (h - target).square().mean(1).numpy()
             score = metrics(l, y, ref, h, target)
