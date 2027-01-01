@@ -27,7 +27,7 @@ def train_logits(
 ):
     """Train new factors over actual student trajectories, then fuse for inference."""
     adapters = []
-    for group in range(3):
+    for group in range(len(model.transformer.h) // 2):
         first, second = model.transformer.h[2 * group : 2 * group + 2]
         for left, right, projections in (
             (first.attn, second.attn, ("c_attn", "c_proj")),

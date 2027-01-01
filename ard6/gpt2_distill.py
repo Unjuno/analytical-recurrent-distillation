@@ -58,7 +58,7 @@ def windows(root, tokenizer, split, seed, count):
 
 
 @t.no_grad()
-def teacher_states(model, tokens):
+def teacher_states(model, tokens, boundaries=(0, 2, 4, 6, 8, 10)):
     traced = []
     hook = model.transformer.h[-1].register_forward_hook(
         lambda _, args, output: traced.append(
@@ -69,7 +69,7 @@ def teacher_states(model, tokens):
         result = model.transformer(tokens, use_cache=False, output_hidden_states=True)
     finally:
         hook.remove()
-    return [result.hidden_states[i] for i in range(0, 12, 2)] + [traced[0]]
+    return [result.hidden_states[i] for i in boundaries] + [traced[0]]
 
 
 def execute(block, h):

@@ -1,0 +1,20 @@
+# GPT-2 shared depth comparison
+
+Compare the previous six-call shared GPT-2 student with an eight-call student, using the same teacher, WikiText-2 windows (seeds 1701–1705), rank, optimizer, 24 local updates per pair, 12 global updates, loss and validation selection. The eight-call student forms four pairs from the mean of consecutive groups of three teacher blocks. Local target boundaries are 0, 2, 3, 5, 6, 8, 9, 11 and 12. Six calls use three pairs from groups of four, with boundaries every two teacher blocks. Each pair has a shared affine parameter set and separate cache slots for its two uses. The eight-call model uses more parameters and local updates in total, so this experiment tests a quality/resource tradeoff as opposed to attributing any difference to depth alone.
+
+The hypothesis is that retaining more sequential computation reduces distillation error. The competing hypothesis is that coarse averaging and local approximations cause irrecoverable residual error even with eight calls at this budget. Score the same next-token targets and five fixed generation prompts. Reuse six-call quality outputs from the preceding experiment and benchmark both trained seed-1701 checkpoints together against the same teacher. Record eight-token fixed-context prefill and cached single-token CPU time, estimated peak tensor bytes and cache occupancy across batches 1, 8, 32 and 128. Benchmark order is rotated after two warmups, with three timing observations per cell. This is a single-host fixed-workload measurement.
+
+```bash
+for seed in 1701 1702 1703 1704 1705; do
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
+    runs/gpt2-source runs/wikitext2 runs/gpt2-depth-new "$seed" --calls 8
+done
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
+  runs/gpt2-source runs/wikitext2 runs/gpt2-depth-weights 1701 --calls 8 \
+  --weights runs/gpt2-depth/1701-shared8.pt
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_gpt2 \
+  runs/gpt2-source runs/gpt2-depth-bench --shared-weights runs/gpt2-choice/1701-shared.pt \
+  --shared8-weights runs/gpt2-depth/1701-shared8.pt --length 8 --repeats 3
+```
+
+[Model and dataset checksums](PHASE7_GPT2_DISTILL.md) and [six-call protocol](PHASE7_GPT2_CHOICE.md).

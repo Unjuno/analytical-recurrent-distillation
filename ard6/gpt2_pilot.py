@@ -46,9 +46,12 @@ PROMPTS = (
 )
 
 
-def six_stage(teacher, shared):
+def paired_stage(teacher, shared, calls):
+    if calls not in (6, 8, 12):
+        raise ValueError("expected 6, 8, or 12 calls")
+    span = 24 // calls
     config = copy.deepcopy(teacher.config)
-    config.n_layer = 6
+    config.n_layer = calls
     model = GPT2LMHeadModel(config).eval()
     for name in ("wte", "wpe", "ln_f"):
         getattr(model.transformer, name).load_state_dict(
@@ -56,10 +59,14 @@ def six_stage(teacher, shared):
         )
     if not shared:
         for stage, target in enumerate(model.transformer.h):
-            target.load_state_dict(teacher.transformer.h[2 * stage + 1].state_dict())
+            target.load_state_dict(
+                teacher.transformer.h[(stage + 1) * 12 // calls - 1].state_dict()
+            )
         return model
-    for group in range(3):
-        source = [teacher.transformer.h[4 * group + j].state_dict() for j in range(4)]
+    for group in range(calls // 2):
+        source = [
+            teacher.transformer.h[span * group + j].state_dict() for j in range(span)
+        ]
         averaged = {
             name: t.stack([state[name] for state in source]).mean(0)
             for name in source[0]
@@ -74,6 +81,10 @@ def six_stage(teacher, shared):
             id(p) for p in second.parameters()
         }
     return model
+
+
+def six_stage(teacher, shared):
+    return paired_stage(teacher, shared, 6)
 
 
 def cache_size(cache):
