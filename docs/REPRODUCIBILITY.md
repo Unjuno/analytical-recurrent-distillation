@@ -87,3 +87,12 @@ python -m ard6.bench runs/bisect-new runs/bisect-measure
 python -m ard6.report runs/bisect-measure
 python -m ard6.verify_segment runs/bisect-new runs/bisect-measure/margins.csv
 ```
+
+## Phase 6e
+
+```bash
+python -m ard6.deep runs/mixture-new digits --mixture
+python -m ard6.bench runs/mixture-new runs/mixture-measure
+python -m ard6.report runs/mixture-measure
+python -m ard6.segment_summary runs/mixture-measure
+```
