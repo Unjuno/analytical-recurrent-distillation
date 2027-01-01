@@ -25,3 +25,12 @@ python -m ard6.plot_gpt2_data evidence/p7-gpt2-data-budget
 ```
 
 The reload check also verifies the original test predictions from both stored checkpoints. Additional sets are disjoint by exact token sequence from each other and from all original test windows, with 24 windows per set. This does not guarantee independence of natural-language content across windows. Timing fields in the training records are concurrent wall times for global updates and do not include offline preparation.
+
+## Paired results on the original holdouts
+
+| Training pool | Teacher Top-1 | NLL (nats/token) | Teacher KL (nats/token) | Mean greedy prefix |
+|---|---:|---:|---:|---:|
+| 32 windows | 23.80% | 7.47 | 2.36 | 0.64 |
+| 128 windows | 23.49% | 7.45 | 2.40 | 0.64 |
+
+The paired Top-1 change was −0.31 pp, with a descriptive 95% interval −2.13 to +1.51 pp. NLL changed by −0.015 nats/token and KL by +0.048, with both paired intervals crossing zero. Internally cached and uncached Top-1 agreed for all 200 generated positions for each budget. This fixed-update experiment did not show a clear gain from a larger pool. More distinct windows can be sampled, while individual windows are visited less often. A comparison that scales the number of updates along with the pool size would answer a different question.
