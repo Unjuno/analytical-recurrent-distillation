@@ -67,6 +67,31 @@ def compare(output, control):
             row[f"delta_{key}"] = row[f"rollout_{key}"] - row[f"corpus_{key}"]
         rows.append(row)
     write_summary(output, "paired", rows)
+    return rows
+
+
+def plot(output, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.5, 3.4), layout="constrained")
+    panels = (
+        ("agreement", "Corpus teacher Top-1 (%)", 100),
+        ("prefix", "Mean matching greedy prefix (tokens)", 1),
+    )
+    for axis, (key, label, scale) in zip(axes, panels, strict=True):
+        for row in rows:
+            axis.plot(
+                [0, 1],
+                [scale * row[f"{arm}_{key}"] for arm in ("corpus", "rollout")],
+                "o-",
+                alpha=0.75,
+            )
+        axis.set(
+            xticks=[0, 1], xticklabels=["Corpus", "Student histories"], ylabel=label
+        )
+        axis.grid(axis="y", alpha=0.25)
+    fig.savefig(output / "paired.png", dpi=160)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -74,4 +99,4 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("control", type=Path)
     args = parser.parse_args()
-    compare(args.output, args.control)
+    plot(args.output, compare(args.output, args.control))
