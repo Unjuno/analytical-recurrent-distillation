@@ -117,6 +117,26 @@ def verify(root, prior):
             row[f"interaction_{key}"] = d24 - d12
         rows.append(row)
     write_summary(root, "paired", rows)
+    return rows
+
+
+def plot(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.5), layout="constrained", sharey=True)
+    for pool, ax in zip((32, 128), axes, strict=True):
+        for row in rows:
+            values = [100 * row[f"pool{pool}_steps{n}_agreement"] for n in (12, 24)]
+            ax.plot((12, 24), values, "o-", alpha=0.7)
+        ax.set(
+            title=f"{pool} training windows available",
+            xticks=(12, 24),
+            xlabel="Update budget",
+        )
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].set_ylabel("Teacher Top-1 agreement (%)")
+    fig.savefig(root / "exposure.png", dpi=160)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -124,4 +144,4 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("prior", type=Path)
     args = parser.parse_args()
-    verify(args.root, args.prior)
+    plot(args.root, verify(args.root, args.prior))
