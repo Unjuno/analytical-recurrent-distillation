@@ -108,6 +108,22 @@ def verify(root, prior, ranking=False):
                 row[f"{a}_minus_{b}_{metric}"] = (
                     row[f"{a}_{metric}"] - row[f"{b}_{metric}"]
                 )
+        if ranking:
+            soft, ranked = arms["soft"], arms["ranked"]
+            comparisons = list(
+                zip(
+                    soft["ids"],
+                    ranked["ids"],
+                    rec["teacher"],
+                    soft["rank"],
+                    strict=True,
+                )
+            )
+            row["ranked_rescues"] = sum(a != y and b == y for a, b, y, _ in comparisons)
+            row["ranked_breaks"] = sum(a == y and b != y for a, b, y, _ in comparisons)
+            row["ranked_rescues_from_soft_top100"] = sum(
+                a != y and b == y and rank <= 100 for a, b, y, rank in comparisons
+            )
         rows.append(row)
     write_summary(root, "paired", rows)
 
