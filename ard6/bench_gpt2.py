@@ -3,6 +3,7 @@
 import argparse
 import copy
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,7 +26,7 @@ def shallow_cache(cache):
 
 
 @t.inference_mode()
-def benchmark(source, destination):
+def benchmark(source, destination, shared_weights=None, length=16, repeats=7):
     destination.mkdir(parents=True)
     teacher = GPT2LMHeadModel.from_pretrained(
         source, local_files_only=True, attn_implementation="eager"
@@ -35,6 +36,12 @@ def benchmark(source, destination):
         "untied6": six_stage(teacher, False),
         "shared6": six_stage(teacher, True),
     }
+    weights_digest = None
+    if shared_weights is not None:
+        with shared_weights.open("rb") as source_file:
+            weights_digest = hashlib.file_digest(source_file, "sha256").hexdigest()
+        del models["untied6"]
+        models["shared6"].load_state_dict(t.load(shared_weights, weights_only=True))
     payloads = {}
     for name, model in models.items():
         with tempfile.NamedTemporaryFile() as stream:
@@ -42,7 +49,7 @@ def benchmark(source, destination):
             payloads[name] = os.fstat(stream.fileno()).st_size
     generator = t.Generator().manual_seed(1701)
     # Synthetic equal-length token IDs isolate inference graph costs.
-    inputs = t.randint(teacher.config.vocab_size, (128, 16), generator=generator)
+    inputs = t.randint(teacher.config.vocab_size, (128, length), generator=generator)
     observations = []
     for batch in (1, 8, 32, 128):
         tokens = inputs[:batch]
@@ -74,7 +81,7 @@ def benchmark(source, destination):
                 setups[name] = (fn, prior)
             names = tuple(models)
             samples = {name: [] for name in names}
-            for repeat in range(7):
+            for repeat in range(repeats):
                 offset = repeat % len(names)
                 for name in names[offset:] + names[:offset]:
                     fn, _ = setups[name]
@@ -95,12 +102,12 @@ def benchmark(source, destination):
                 weights = sum(p.nbytes for p in tensors)
                 pre_cache = 0 if prior is None else cache_size(prior)
                 if prior is not None:
-                    assert prior.get_seq_length() == 15
+                    assert prior.get_seq_length() == length - 1
                 depth = model.config.n_layer
                 width = model.config.n_embd
-                query_count = 16 if prior is None else 1
+                query_count = length if prior is None else 1
                 macs = (
-                    depth * query_count * (12 * width**2 + 2 * 16 * width)
+                    depth * query_count * (12 * width**2 + 2 * length * width)
                     + width * model.config.vocab_size
                 )
                 observations.append(
@@ -132,10 +139,12 @@ def benchmark(source, destination):
                 dtype="float32",
                 backend=t.__config__.show(),
                 warmup=2,
-                repeats=7,
-                length=16,
+                repeats=repeats,
+                length=length,
                 checkpoint_revision=(source / "revision.txt").read_text().strip(),
-                trained=False,
+                trained=shared_weights is not None,
+                shared_checkpoint=shared_weights.name if shared_weights else None,
+                shared_sha256=weights_digest,
             ),
             indent=2,
         )
@@ -187,7 +196,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--shared-weights", type=Path)
+    parser.add_argument("--length", type=int, default=16)
+    parser.add_argument("--repeats", type=int, default=7)
     args = parser.parse_args()
+    if args.length < 2 or args.repeats < 1:
+        parser.error("length must be at least 2 and repeats positive")
     t.set_num_threads(1)
     t.set_num_interop_threads(1)
-    benchmark(args.source, args.output)
+    benchmark(args.source, args.output, args.shared_weights, args.length, args.repeats)

@@ -15,7 +15,15 @@ from .gpt2_pilot import PROMPTS, decode, six_stage
 
 
 def train_logits(
-    model, train_tokens, train_target, val_tokens, val_target, shared, seed, steps
+    model,
+    train_tokens,
+    train_target,
+    val_tokens,
+    val_target,
+    shared,
+    seed,
+    steps,
+    hard=False,
 ):
     """Train new factors over actual student trajectories, then fuse for inference."""
     adapters = []
@@ -65,6 +73,10 @@ def train_logits(
             loss = 4 * F.cross_entropy(
                 (out / 2).flatten(0, 1), target_prob[ix].flatten(0, 1)
             )
+            if hard:
+                loss = 0.5 * loss + 0.5 * F.cross_entropy(
+                    out.flatten(0, 1), train_target[ix].argmax(-1).flatten()
+                )
             opt.zero_grad()
             loss.backward()
             opt.step()

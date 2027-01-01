@@ -111,3 +111,7 @@ Compared matched-initial untied and pair-shared 6-call students across five Wiki
 ## GPT-2 Small end-to-end continuation
 
 Reproduced the local controls at all five seeds, then trained all six student stages against teacher logits. Both variants improved held-out NLL and teacher KL, while teacher Top-1 and greedy generation fidelity did not improve. Cached/full execution still matched for all tested tokens. [Protocol and results](PHASE7_GPT2_E2E.md).
+
+## GPT-2 teacher-choice continuation
+
+Adding a hard teacher-label term increased mean teacher agreement to 11.51% from 8.70%, with uncertainty across five matched seeds and worse NLL and KL. Generation fidelity remained low. Timed an actually trained folded shared checkpoint for the first time, with lower latency and peak tensor estimates than GPT-2 Small at all tested fixed-length batch sizes. [Results and limits](PHASE7_GPT2_CHOICE.md).
