@@ -10,12 +10,15 @@ import numpy as np
 
 def summarize(root):
     local = (root / "digits-601.json").exists()
-    seeds = range(601, 606) if local else range(501, 506)
+    hybrid = (root / "digits-701.json").exists()
+    seeds = range(701, 706) if hybrid else range(601, 606) if local else range(501, 506)
     methods = (
         ("random_segment", "pixel_noise", "translation")
         if local
         else ("random_segment", "bisected_segment", "mixed_segment")
     )
+    if hybrid:
+        methods = ("translation", "translation_label25", "translation_label50")
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
@@ -53,7 +56,7 @@ def summarize(root):
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
     for method, baseline in (
         [(m, methods[0]) for m in methods[1:]]
-        if local
+        if local or hybrid
         else [(methods[-1], b) for b in methods[:2]]
     ):
         delta = np.array([agreement[s, method] - agreement[s, baseline] for s in seeds])

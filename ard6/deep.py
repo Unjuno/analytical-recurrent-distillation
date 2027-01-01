@@ -17,7 +17,14 @@ def forward(p, x, trace=False):
 
 
 def train(
-    task, seed, boundary=False, wide=False, bisect=False, mixture=False, local=False
+    task,
+    seed,
+    boundary=False,
+    wide=False,
+    bisect=False,
+    mixture=False,
+    local=False,
+    hybrid=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -35,6 +42,8 @@ def train(
         modes = (*modes, "mixed_segment")
     if local:
         modes = ("teacher", "random_segment", "pixel_noise", "translation")
+    if hybrid:
+        modes = ("teacher", "translation", "translation_label25", "translation_label50")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -83,6 +92,8 @@ def train(
                     "mixed_segment",
                     "pixel_noise",
                     "translation",
+                    "translation_label25",
+                    "translation_label50",
                 )
                 if segment:
                     low = u
@@ -101,7 +112,7 @@ def train(
                         if mode == "pixel_noise":
                             noise = t.randn(u.shape, generator=mixgen)
                             mid = (u + 0.12 * noise).clamp(0, 1)
-                        elif mode == "translation":
+                        elif mode.startswith("translation"):
                             images = u.reshape(-1, 1, 8, 8)
                             transform = t.eye(2, 3).expand(len(u), 2, 3).clone()
                             # One normalized unit covers four pixels for align_corners=False.
@@ -137,7 +148,17 @@ def train(
                         top = ref.topk(2).values
                         weight = 1 + 4 * (-(top[:, 0] - top[:, 1]) / 2).exp()
                         losses = losses * (weight / weight.mean())
-                    loss = losses.mean()
+                    if mode.startswith("translation_label"):
+                        weight = int(mode.removeprefix("translation_label")) / 100
+                        original, augmented = losses.chunk(2)
+                        supervised = F.cross_entropy(out[: len(idx)], Y[idx])
+                        loss = (
+                            (1 - weight) * original.mean()
+                            + weight * supervised
+                            + augmented.mean()
+                        ) / 2
+                    else:
+                        loss = losses.mean()
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -174,10 +195,13 @@ if __name__ == "__main__":
     root.mkdir(parents=True, exist_ok=True)
     boundary = "--boundary" in sys.argv
     mixture = "--mixture" in sys.argv
-    local = "--local" in sys.argv
+    hybrid = "--hybrid" in sys.argv
+    local = "--local" in sys.argv or hybrid
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(601, 606)
+        range(701, 706)
+        if hybrid
+        else range(601, 606)
         if local
         else range(501, 506)
         if mixture
@@ -194,6 +218,15 @@ if __name__ == "__main__":
         print(task, s, flush=True)
         with (root / f"{task}-{s}.pt").open("xb") as f:
             t.save(
-                train(task, s, boundary, "--wide" in sys.argv, bisect, mixture, local),
+                train(
+                    task,
+                    s,
+                    boundary,
+                    "--wide" in sys.argv,
+                    bisect,
+                    mixture,
+                    local,
+                    hybrid,
+                ),
                 f,
             )
