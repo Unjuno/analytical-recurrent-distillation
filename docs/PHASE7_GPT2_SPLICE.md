@@ -12,3 +12,22 @@ python -m ard6.verify_gpt2_splice runs/gpt2-splice/trials.json
 ```
 
 [Source hashes](PHASE7_GPT2_DISTILL.md) and [starting checkpoint procedure](PHASE7_GPT2_BUDGET.md).
+
+## Results
+
+| Restored teacher span | Calls | Teacher Top-1 | NLL (nats/token) | Teacher KL (nats/token) | Mean greedy prefix |
+|---|---:|---:|---:|---:|---:|
+| Neither, trained student | 6 | 23.02% | 7.37 | 2.37 | 1.00 |
+| Early | 9 | 35.10% | 6.33 | 1.34 | 1.20 |
+| Late | 9 | 20.47% | 7.76 | 3.04 | 0.80 |
+| Both, teacher | 12 | 100% | 5.20 | 0.00 | 8.00 |
+
+The early restoration improved agreement by 12.08 pp versus the student across paired evaluation sets (descriptive 95% interval +9.99 to +14.17). Late restoration decreased it by 2.55 pp (−4.25 to −0.85). The early and late nine-call controls differed by 14.64 pp despite the same call and parameter counts. The agreement interaction was +67.45 pp. In particular, the late teacher span improved agreement when the early span was already restored, while it hurt when the approximate early span remained. This context dependence argues against treating the two spans as independent sources of error.
+
+Early restoration reduced normalized error at the end of the late span from 0.184 to 0.015. Late restoration reduced the final normalized-state MSE from 0.180 to 0.123 even while output agreement and NLL worsened. Coordinate-level MSE therefore did not reliably rank decisions in this comparison. These are fixed-checkpoint effects and do not show that the same preferences hold after joint training.
+
+Cache/full Top-1 matched at all 40 decode positions per configuration. Neither nine-call hybrid approached the teacher's greedy fidelity. No deployment speed test was performed for these diagnostics. A follow-up can allocate more of the six-call student's capacity to its early span and evaluate the tradeoff after retraining.
+
+![Restoration quality and state divergence](../evidence/p7-gpt2-splice/splice.png)
+
+[Raw outcomes and paired differences](../evidence/p7-gpt2-splice).
