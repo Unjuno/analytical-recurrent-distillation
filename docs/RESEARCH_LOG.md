@@ -63,3 +63,7 @@ Compared Gaussian pixel noise and subpixel translations with segment sampling un
 ## Phase 6g
 
 Tested 25% and 50% original-image label mixing at fixed translation and distillation budgets. Neither raised the all-seed pass count. [Protocol and results](PHASE6G.md).
+
+## Phase 6h
+
+Paired final-state and three-point trajectory supervision against output-only distillation. Trajectory matching passed all batches on four of five fresh Digits splits and reduced KL. Seed 802 failed the accuracy and teacher agreement gates. [Protocol and results](PHASE6H.md).

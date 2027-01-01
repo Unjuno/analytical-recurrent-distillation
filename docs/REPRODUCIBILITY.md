@@ -114,3 +114,12 @@ python -m ard6.bench runs/hybrid-new runs/hybrid-measure
 python -m ard6.report runs/hybrid-measure
 python -m ard6.segment_summary runs/hybrid-measure
 ```
+
+## Phase 6h
+
+```bash
+python -m ard6.deep runs/trajectory-new digits --trajectory
+python -m ard6.bench runs/trajectory-new runs/trajectory-measure
+python -m ard6.report runs/trajectory-measure
+python -m ard6.segment_summary runs/trajectory-measure
+```
