@@ -22,3 +22,11 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_asymmetric \
 ```
 
 [Source hashes](PHASE7_GPT2_DISTILL.md) and [rank-16 control](PHASE7_GPT2_BUDGET.md).
+
+For a separate diagnostic, compute the singular values of the folded weight change relative to the common teacher-averaged initialization. A single adapter matrix has rank at most r, and the sum of local and global adapter changes has rank at most 2r before floating-point rounding. Report the fraction of squared singular-value energy beyond direction 32 and the number of directions needed to explain 90% of the update for the eight distinct adapted matrices. This describes the seed-1701 learned parameter update and does not measure activation-space fidelity on its own.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.check_gpt2_rank \
+  runs/gpt2-source runs/gpt2-budget/1701-anchor6-48.pt \
+  runs/gpt2-adapter-rank/1701-rank64.pt evidence/p7-gpt2-adapter-rank/folded-spectrum.csv
+```
