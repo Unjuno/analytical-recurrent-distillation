@@ -15,3 +15,21 @@ done
 python -m ard6.verify_gpt2_candidate_mining \
   runs/gpt2-candidate-mining-new evidence/p7-gpt2-fork-rollout
 ```
+
+## Results
+
+| Schedule | Teacher Top-1 | Teacher in Top-100 | Teacher KL | WikiText greedy prefix | Hand-written greedy prefix |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen | 22.19% | 76.67% | 2.414 | 0.350 | 1.00 |
+| Uniform second half | 24.69% | 79.48% | 2.233 | 0.333 | 0.84 |
+| Mined second half | 24.74% | 80.31% | 2.248 | 0.292 | 0.88 |
+
+Mining raised the average number of missing teacher candidates in the selected training windows from 3.41 to 5.78 per 16 positions. The two schedules shared a mean 7.2 of their 24 second-half windows. On held-out data, the paired mined-minus-uniform Top-1 change was +0.05 pp (descriptive paired 95% interval −2.35 to +2.45 pp), and the Top-100 change was +0.83 pp (−0.85 to +2.52 pp). KL changed by +0.015 nats per token (−0.006 to +0.036). The strongest observed shift was in training-window difficulty. The data do not establish a test fidelity gain. In two of five splits both validation rules selected a checkpoint before the intervention, yielding the same test model in those splits.
+
+Mean WikiText greedy prefix changed by −0.042 tokens (−0.115 to +0.031), and hand-written prefix by +0.04 (−0.23 to +0.31). Neither schedule demonstrated improved generation over the frozen baseline on the fixed hand-written prompts. Teacher Top-1 remains far below the 99% target. All 870 cached/full choices matched within each arm, and maximum absolute cache/full discrepancy was 2.29e−4. No exact test window overlapped another split or the preceding rollout study's test data.
+
+Mining and labeling at the fork took 92.0–108.8 seconds per seed under concurrent one-thread CPU load. Full fit times including the fork operation averaged 180.0 seconds for mining and 78.8 seconds for uniform selection. The extra teacher and student candidate scoring is part of offline cost. No inference timing or memory claim follows from these fits.
+
+![Paired Top-1 and candidate coverage by training selection](../evidence/p7-gpt2-candidate-mining/paired-mining.png)
+
+[Raw candidate scores, schedules, checkpoint selections and paired summaries](../evidence/p7-gpt2-candidate-mining).
