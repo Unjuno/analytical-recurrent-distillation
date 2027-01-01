@@ -20,7 +20,9 @@ from .gpt2_residual_readout import attach
 from .gpt2_state_probes import compare
 
 
-def fit_budgets(predict, parameters, train_ref, val_ref, schedule, budgets):
+def fit_budgets(
+    predict, parameters, train_ref, val_ref, schedule, budgets, on_step=None
+):
     opt = t.optim.AdamW(parameters, lr=0.001, weight_decay=0.0)
     probabilities = val_ref.softmax(-1)
     labels = val_ref.argmax(-1)
@@ -52,6 +54,8 @@ def fit_budgets(predict, parameters, train_ref, val_ref, schedule, budgets):
                 best[1],
             )
         if step < len(schedule):
+            if on_step is not None:
+                on_step(step)
             ix = schedule[step]
             logits = predict("train", ix).flatten(0, 1)
             target = train_ref[ix].flatten(0, 1)

@@ -13,6 +13,7 @@ from .gpt2_distill import attach_adapters, fold_adapters, windows
 from .gpt2_generation_gate import generate
 from .gpt2_matched_routing import load_student
 from .gpt2_pilot import PROMPTS
+from .gpt2_rollout import rollouts
 from .gpt2_state_probes import compare
 from .gpt2_update_placement import fit_budgets, generate_cases, restore
 
@@ -29,7 +30,7 @@ def diversity_schedules(seed):
     }
 
 
-def run(source, corpus, weights, output, seed, diversity=False):
+def run(source, corpus, weights, output, seed, diversity=False, fork_rollout=False):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -61,6 +62,8 @@ def run(source, corpus, weights, output, seed, diversity=False):
         schedules[size] = [t.randint(size, (2,), generator=rng) for _ in range(24)]
     if diversity:
         schedules = diversity_schedules(seed)
+    if fork_rollout:
+        schedules = {"rollout": diversity_schedules(seed)["novel"]}
     used = sorted(
         {int(i) for schedule in schedules.values() for batch in schedule for i in batch}
     )
@@ -71,7 +74,12 @@ def run(source, corpus, weights, output, seed, diversity=False):
         ).last_hidden_state.flatten(0, 1)
         target = teacher.lm_head(end)
         train_ref = {}
-        for chunk in t.tensor(used).split(4):
+        label_indices = (
+            sorted({int(i) for batch in schedules["rollout"][:12] for i in batch})
+            if fork_rollout
+            else used
+        )
+        for chunk in t.tensor(label_indices).split(4):
             states = teacher(data["train"][chunk, :-1], use_cache=False).logits
             train_ref.update(
                 {int(i): value for i, value in zip(chunk, states, strict=True)}
@@ -86,7 +94,10 @@ def run(source, corpus, weights, output, seed, diversity=False):
         ).last_hidden_state.flatten(0, 1)
         baseline = compare(base.lm_head(h), target, actual, h, end)
         baseline.update(fit=None, generation=generate_cases(base, groups, expected))
-    del teacher, base
+    del base
+    if not fork_rollout:
+        del teacher
+    rollout_audit = None
 
     results = dict(baseline=baseline)
     for size, schedule in schedules.items():
@@ -105,13 +116,42 @@ def run(source, corpus, weights, output, seed, diversity=False):
         def predict(part, index):
             return model(tokens[part][index, :-1], use_cache=False).logits
 
+        if fork_rollout:
+            labels = val_ref.new_empty((len(unique), *val_ref.shape[1:]))
+            for window, ref in train_ref.items():
+                labels[indices[window]].copy_(ref)
+        else:
+            labels = t.stack([train_ref[i] for i in unique])
+
+        @t.no_grad()
+        def replace_suffixes(step):
+            nonlocal rollout_audit
+            if step != 12:
+                return
+            held = t.cat(local[step:])
+            original = tokens["train"][held]
+            generated = t.cat([rollouts(model, chunk) for chunk in original.split(4)])
+            assert t.equal(original[:, :9], generated[:, :9])
+            for ix, batch in zip(held.split(4), generated.split(4), strict=True):
+                labels[ix] = teacher(batch[:, :-1], use_cache=False).logits
+            tokens["train"][held] = generated
+            rollout_audit = dict(
+                at_step=step,
+                corpus_tokens=original.tolist(),
+                generated_tokens=generated.tolist(),
+                changed_supervised_histories=int(
+                    (original[:, 9:-1] != generated[:, 9:-1]).sum()
+                ),
+            )
+
         fitted = fit_budgets(
             predict,
             params,
-            t.stack([train_ref[i] for i in unique]),
+            labels,
             val_ref,
             local,
             (12, 24),
+            on_step=replace_suffixes if fork_rollout else None,
         )
         with t.inference_mode():
             evaluated = {}
@@ -164,6 +204,8 @@ def run(source, corpus, weights, output, seed, diversity=False):
         expected=expected,
         results=results,
     )
+    if fork_rollout:
+        record["rollout_audit"] = rollout_audit
     (output / f"{seed}.json").write_text(
         json.dumps(record, separators=(",", ":")) + chr(10)
     )
@@ -174,10 +216,20 @@ if __name__ == "__main__":
     for name in ("source", "corpus", "weights", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
-    parser.add_argument("--diversity", action="store_true")
+    schedule = parser.add_mutually_exclusive_group()
+    schedule.add_argument("--diversity", action="store_true")
+    schedule.add_argument("--fork-rollout", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed, args.diversity)
+    run(
+        args.source,
+        args.corpus,
+        args.weights,
+        args.output,
+        args.seed,
+        args.diversity or args.fork_rollout,
+        args.fork_rollout,
+    )
