@@ -16,7 +16,9 @@ def forward(p, x, trace=False):
     return (logits, h, p["calls"]) if trace else logits
 
 
-def train(task, seed, boundary=False, wide=False, bisect=False, mixture=False):
+def train(
+    task, seed, boundary=False, wide=False, bisect=False, mixture=False, local=False
+):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
     models = {}
@@ -31,6 +33,8 @@ def train(task, seed, boundary=False, wide=False, bisect=False, mixture=False):
         modes = ("teacher", "random_segment", "bisected_segment")
     if mixture:
         modes = (*modes, "mixed_segment")
+    if local:
+        modes = ("teacher", "random_segment", "pixel_noise", "translation")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -77,6 +81,8 @@ def train(task, seed, boundary=False, wide=False, bisect=False, mixture=False):
                     "random_segment",
                     "bisected_segment",
                     "mixed_segment",
+                    "pixel_noise",
+                    "translation",
                 )
                 if segment:
                     low = u
@@ -92,6 +98,22 @@ def train(task, seed, boundary=False, wide=False, bisect=False, mixture=False):
                         draw = t.rand((len(idx), 1), generator=mixgen)
                         fraction = t.where(use_bisection, 0.5, draw)
                         mid = low.lerp(high, fraction)
+                        if mode == "pixel_noise":
+                            noise = t.randn(u.shape, generator=mixgen)
+                            mid = (u + 0.12 * noise).clamp(0, 1)
+                        elif mode == "translation":
+                            images = u.reshape(-1, 1, 8, 8)
+                            transform = t.eye(2, 3).expand(len(u), 2, 3).clone()
+                            # One normalized unit covers four pixels for align_corners=False.
+                            transform[:, :, 2] = (
+                                t.rand((len(u), 2), generator=mixgen) - 0.5
+                            ) / 4
+                            grid = F.affine_grid(
+                                transform, images.shape, align_corners=False
+                            )
+                            mid = F.grid_sample(
+                                images, grid, align_corners=False
+                            ).flatten(1)
                         mid_logits = forward(models["teacher"], mid)
                         same = (mid_logits.argmax(1) == origin)[:, None]
                         low = t.where(use_bisection & same, mid, low)
@@ -152,9 +174,12 @@ if __name__ == "__main__":
     root.mkdir(parents=True, exist_ok=True)
     boundary = "--boundary" in sys.argv
     mixture = "--mixture" in sys.argv
-    bisect = "--bisect" in sys.argv or mixture
+    local = "--local" in sys.argv
+    bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(501, 506)
+        range(601, 606)
+        if local
+        else range(501, 506)
         if mixture
         else range(401, 406)
         if bisect
@@ -162,8 +187,13 @@ if __name__ == "__main__":
         if boundary
         else range(201, 206)
     )
+    if local and sys.argv[2] != "digits":
+        raise ValueError("--local requires digits")
     for s in seeds:
         task = sys.argv[2]
         print(task, s, flush=True)
         with (root / f"{task}-{s}.pt").open("xb") as f:
-            t.save(train(task, s, boundary, "--wide" in sys.argv, bisect, mixture), f)
+            t.save(
+                train(task, s, boundary, "--wide" in sys.argv, bisect, mixture, local),
+                f,
+            )

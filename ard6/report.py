@@ -11,10 +11,21 @@ def report(root):
     boundary = (root / "digits-301.json").exists()
     bisect = (root / "digits-401.json").exists()
     mixture = (root / "digits-501.json").exists()
-    boundary = boundary or bisect or mixture
+    local = (root / "digits-601.json").exists()
+    boundary = boundary or bisect or mixture or local
     deep = deep or boundary
     first = (
-        501 if mixture else 401 if bisect else 301 if boundary else 201 if deep else 101
+        601
+        if local
+        else 501
+        if mixture
+        else 401
+        if bisect
+        else 301
+        if boundary
+        else 201
+        if deep
+        else 101
     )
     for f in sorted(root.glob("*-*.json")):
         data = json.loads(f.read_text())
@@ -51,7 +62,15 @@ def report(root):
                 )
                 groups[r["task"], m, b].append(r)
     assert len(groups) == (
-        16 if mixture else 12 if bisect else 24 if boundary else 60 if deep else 156
+        16
+        if mixture or local
+        else 12
+        if bisect
+        else 24
+        if boundary
+        else 60
+        if deep
+        else 156
     )
     with (root / "summary.csv").open("w") as out:
         w = csv.writer(out, lineterminator="\n")
