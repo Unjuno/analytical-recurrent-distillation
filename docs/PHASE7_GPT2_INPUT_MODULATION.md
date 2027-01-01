@@ -40,3 +40,16 @@ The benchmark retains the existing dense-MAC/FLOP convention. Trial records sepa
 Relative to repeated bias, input modulation changed teacher agreement by −0.47 pp (descriptive paired 95% t interval −4.11 to +3.17 pp). NLL increased by 0.155 nats/token (+0.103 to +0.207) and KL by 0.073 (+0.057 to +0.088). The mean matching prefix was longer by 0.64 tokens (+0.43 to +0.85), matching the unmodified and alternating students. The per-prompt greedy prefixes stayed at one, one, two, zero and one tokens in every fit. Only 18 of 25 complete six-token continuations exactly matched the unmodified student's continuation. The baseline and both equal-capacity controls leave the 99% teacher agreement goal open. The result does not establish a gain from the tested modulation over fixed repeated bias.
 
 The five modulation fits selected step 16 and matched all 150 cached/full Top-1 decisions internally. Largest absolute cache/full logit deviation was 1.91e−4. Wall time per fit was 34.4–41.0 seconds in parallel, single-threaded CPU runs. [Trial records and paired summaries](../evidence/p7-gpt2-input-modulation).
+
+## CPU resource results
+
+The benchmark used a single AMD EPYC 9V74 host (reported clock snapshot 2.596 GHz), PyTorch 2.16.0+cpu with MKL, float32 eager attention, one intra-op and one inter-op thread. It used an eight-token context, two warmups, five rotated measurements per cell, and batches 1, 8, 32 and 128. No GPU was available. One fixed checkpoint and one timing session were measured.
+
+| Batch 128 operation | Teacher median | Frozen student median | Modulated student median | Teacher peak tensor estimate | Modulated peak tensor estimate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prefill | 6,058 ms | 3,025 ms | 3,188 ms | 652.35 MB | 381.50 MB |
+| Cached token | 1,011 ms | 650 ms | 621 ms | 678.02 MB | 374.15 MB |
+
+Across all eight batch/operation cells the modulated student's median was 1.39–3.41× faster than the teacher. At batch 128, estimated peak tensor bytes fell by 41.5% on prefill and 44.8% on cached decode. KV occupancy was 37.75 MB versus 75.50 MB for the teacher. Serialized size was 270.98 MB versus 497.81 MB for the teacher. The correction adds 6,397 serialized bytes relative to the frozen student. The six-call graph has 50% fewer block calls than the teacher. For each sequence the hook processes 24,576 elements during prefill and 3,072 during cached decode, each with a tanh, multiplication and addition. Dense MAC estimates, throughput and raw timings for each batch are included in the evidence.
+
+Latency spread was large. At batch 128, modulated and frozen prefill samples ranged from 2,613–3,883 ms and 2,635–4,355 ms respectively. The relative timing of the two students does not isolate the modulation overhead in this session. Peak tensor estimates and timing gains do not establish quality-equivalent deployment. [CPU environment, raw trials and resource table](../evidence/p7-gpt2-input-modulation-cpu).
