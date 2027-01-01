@@ -223,3 +223,7 @@ Reducing the learning rate tenfold lowered held-out teacher KL in every split re
 ## GPT-2 winner ranking at the stabilized update rate
 
 The winner hinge changed held-out teacher Top-1 from 26.77% to 26.87% versus soft supervision on the matched final residual readout. It recovered 58 previously missed decisions but broke 56, and all rescued teacher tokens were already in the soft model's Top-100. Distribution and generation differences between arms remain uncertain. The next controlled test will move direct output supervision into low-rank updates of the shared middle transforms and compare with a readout-only control, retaining the same six calls. [Protocol and results](PHASE7_GPT2_RANKED_READOUT.md).
+
+## GPT-2 matched readout and recurrent update placement
+
+At 393,216 trainable parameters per arm, folded updates to the shared middle blocks improved teacher Top-100 inclusion by 2.50 pp and lowered NLL by 0.111 nats/token relative to an output-side correction. Paired teacher Top-1 remained uncertain and neither matched the 99% target. The middle update preserved shared parameter identity with no extra deployed weights, while the experimental readout added a dense residual map. The next controlled test will split the same trainable budget between both sites and measure whether their candidate and ranking effects combine. [Protocol and results](PHASE7_GPT2_UPDATE_PLACEMENT.md).
