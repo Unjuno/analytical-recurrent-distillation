@@ -21,3 +21,20 @@ Separately time the zero-shot models from the GPT-2 baseline, whose graph and de
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_gpt2 runs/gpt2-source runs/gpt2-resources
 python -m ard6.verify_gpt2_e2e evidence/p7-gpt2-e2e evidence/p7-gpt2-distill
 ```
+
+## End-to-end fidelity results
+
+The regenerated local controls matched all prior held-out Top-1 predictions and reproduced the three reported metrics within numeric tolerance. The 17-token train, validation and test windows had no exact cross-split duplicates within any seed. The comparison still uses the same five samples as the local experiment, so it is paired evidence rather than a fresh confirmation.
+
+| Condition | Teacher Top-1 | NLL (nats/token) | KL (nats/token) | Matching greedy prefix (tokens) |
+|---|---:|---:|---:|---:|
+| Untied local | 8.33% | 8.59 | 3.66 | 0.20 |
+| Untied plus end-to-end | 7.40% | 8.27 | 3.36 | 0.20 |
+| Shared local | 10.52% | 8.88 | 3.97 | 0.40 |
+| Shared plus end-to-end | 8.70% | 8.44 | 3.51 | 0.12 |
+
+The shared change in agreement was −1.82 pp (descriptive paired 95% interval −5.89 to +2.24 pp). Its NLL changed by −0.44 nats/token (−0.81 to −0.07) and KL by −0.45 nats/token (−0.84 to −0.06). The local controls received fewer total updates, so the result isolates the complete continuation procedure and does not isolate replacing the objective at equal compute. Across seeds the held-out distribution metrics improved, while first-choice agreement and free decoding did not. All 200 generated positions per architecture retained identical cached/full Top-1. Maximum absolute logit discrepancies were 1.68e−4 for untied and 1.53e−4 for shared.
+
+![Paired fidelity and generation results](../evidence/p7-gpt2-e2e/paired.png)
+
+[Raw trials and paired intervals](../evidence/p7-gpt2-e2e).
