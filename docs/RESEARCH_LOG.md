@@ -247,3 +247,7 @@ After an exactly reproduced 12-update prefix, replace the second-half corpus suf
 ## GPT-2 training-window mining by missing teacher candidates
 
 Mining from 104 training candidates at the common step-12 fork raised selected-window misses from 3.41 to 5.78 per 16 positions. Held-out teacher Top-1 changed by +0.05 pp and Top-100 by +0.83 pp relative to uniform selection. Both paired intervals span zero. Two splits selected the identical pre-fork checkpoint in both arms, and extra mining cost was substantial. The next controlled test will keep sampled windows identical and weight individual training decisions by teacher confidence and candidate error, reducing the distribution shift caused by replacing whole windows. [Protocol and results](PHASE7_GPT2_CANDIDATE_MINING.md).
+
+## GPT-2 confidence and candidate-error token weighting
+
+With identical windows and update order, weighting the 22–33 confident missing-candidate positions per split changed held-out teacher Top-1 by +0.10 pp and Top-100 by −0.42 pp relative to uniform loss. Both descriptive paired intervals span zero. The tested curriculum and loss weighting therefore leave the fidelity gap open. The next controlled comparison should focus on the repeated state transformations by adding intermediate trajectory targets to global shared-middle training, with the same output loss and six-call graph as control. [Protocol and results](PHASE7_GPT2_TOKEN_WEIGHTING.md).
