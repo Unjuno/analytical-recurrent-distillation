@@ -12,6 +12,7 @@ from transformers import AutoTokenizer, GPT2LMHeadModel
 
 from .gpt2_distill import attach_adapters, execute, fold_adapters, score, windows
 from .gpt2_pilot import PROMPTS, decode, paired_stage
+from .gpt2_rollout import rollouts
 
 
 @t.no_grad()
@@ -74,7 +75,7 @@ def adapt(model, train, ref, val, val_ref, seed):
     )
 
 
-def run(source, corpus, weights, output, seed, save):
+def run(source, corpus, weights, output, seed, save, student_rollout=False):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -91,10 +92,11 @@ def run(source, corpus, weights, output, seed, save):
             (("train", 32), ("validation", 8), ("test", 24))
         )
     ]
-    x, vx = (block_input(model, r[:, :-1]) for r in (train, val))
+    fit_tokens = rollouts(model, train).clone() if student_rollout else train
+    x, vx = (block_input(model, r[:, :-1]) for r in (fit_tokens, val))
     with t.no_grad():
         ref, val_ref, test_ref = (
-            teacher(r[:, :-1], use_cache=False).logits for r in (train, val, test)
+            teacher(r[:, :-1], use_cache=False).logits for r in (fit_tokens, val, test)
         )
         probe = model.lm_head(
             model.transformer.ln_f(execute(model.transformer.h[-1], vx))
@@ -132,6 +134,13 @@ def run(source, corpus, weights, output, seed, save):
         name: hashlib.sha256(part.numpy().tobytes()).hexdigest()
         for name, part in (("train", train), ("validation", val), ("test", test))
     }
+    if student_rollout:
+        training["rollout_train_hash"] = hashlib.sha256(
+            fit_tokens.numpy().tobytes()
+        ).hexdigest()
+        training["changed_input_tokens"] = int(
+            (fit_tokens[:, :-1] != train[:, :-1]).sum()
+        )
     (output / f"{seed}.json").write_text(
         json.dumps(
             dict(
@@ -155,9 +164,18 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
     parser.add_argument("--save", type=Path)
+    parser.add_argument("--student-rollout", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed, args.save)
+    run(
+        args.source,
+        args.corpus,
+        args.weights,
+        args.output,
+        args.seed,
+        args.save,
+        args.student_rollout,
+    )
