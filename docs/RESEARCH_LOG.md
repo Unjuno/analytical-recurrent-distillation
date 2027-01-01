@@ -151,3 +151,7 @@ Under the same six-call graph, assigning four early and six late teacher blocks 
 ## GPT-2 asymmetric call count at fixed teacher spans
 
 Reallocated the middle calls from 2+2 to 3+1 while retaining both anchors and the same 5+5 teacher spans. Mean agreement increased 0.52 pp with a descriptive interval crossing zero, and mean greedy prefix did not change. Cache consistency held at all measured decode positions. [Protocol and results](PHASE7_GPT2_CALL_ALLOCATION.md).
+
+## GPT-2 training adapter rank
+
+At fixed six-call deployment shape and 48 steps, rank-64 adapters did not improve mean held-out agreement over rank 16. For the reloaded seed-1701 model the rank-64 result was better on original and alternate inputs, but the training-seed comparison was variable. Its folded matrix changes remained highly concentrated, with almost all energy in the first few singular directions. [Protocol and results](PHASE7_GPT2_ADAPTER_RANK.md).

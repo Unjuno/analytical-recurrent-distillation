@@ -26,7 +26,7 @@ class Adapter(nn.Module):
         self.right = nn.Parameter(
             original.weight.new_zeros(rank, original.weight.shape[1])
         )
-        nn.init.normal_(self.left, std=0.02)
+        nn.init.normal_(self.left, std=0.02 * (16 / rank) ** 0.5)
 
     def forward(self, x):
         return self.original(x) + (x @ self.left) @ self.right
@@ -77,7 +77,7 @@ def execute(block, h):
     return result[0] if isinstance(result, tuple) else result
 
 
-def attach_adapters(blocks, shared):
+def attach_adapters(blocks, shared, rank=16):
     attached = []
     for module_name, projections in (
         ("attn", ("c_attn", "c_proj")),
@@ -85,10 +85,12 @@ def attach_adapters(blocks, shared):
     ):
         parents = [getattr(block, module_name) for block in blocks]
         for projection in projections:
-            first = Adapter(getattr(parents[0], projection))
+            first = Adapter(getattr(parents[0], projection), rank=rank)
             factors = [first]
             for parent in parents[1:]:
-                adapter = first if shared else Adapter(getattr(parent, projection))
+                adapter = (
+                    first if shared else Adapter(getattr(parent, projection), rank=rank)
+                )
                 if not shared:
                     with t.no_grad():
                         adapter.left.copy_(first.left)
@@ -108,12 +110,21 @@ def fold_adapters(attached):
 
 
 def fit_pair(
-    model, group, source, validation, shared, seed, steps, offset=0, allocation=None
+    model,
+    group,
+    source,
+    validation,
+    shared,
+    seed,
+    steps,
+    offset=0,
+    allocation=None,
+    rank=16,
 ):
     count = 2 if allocation is None else allocation[group]
     start = 2 * group if allocation is None else sum(allocation[:group])
     blocks = model.transformer.h[offset + start : offset + start + count]
-    adapters = attach_adapters(blocks, shared)
+    adapters = attach_adapters(blocks, shared, rank=rank)
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = t.optim.AdamW(params, lr=0.003)
     generator = t.Generator().manual_seed(seed + group)

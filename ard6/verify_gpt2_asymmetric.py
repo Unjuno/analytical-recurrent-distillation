@@ -10,7 +10,7 @@ import numpy as np
 from .verify_gpt2_data import write_summary
 
 
-def compare(root, control, call_allocation=False):
+def compare(root, control, call_allocation=False, rank_study=False):
     rows = []
     for seed in range(1701, 1706):
         a = json.loads((root / f"{seed}.json").read_text())
@@ -18,7 +18,11 @@ def compare(root, control, call_allocation=False):
         assert a["seed"] == b["seed"] == seed
         assert a["calls"] == b["calls"] == 6 and a["steps"] == b["steps"] == 48
         assert a["anchored"] and b["anchored"]
-        if call_allocation:
+        if rank_study:
+            assert a["adapter_rank"] == 64 and b.get("adapter_rank", 16) == 16
+            assert a["early_span"] == b.get("early_span", 5) == 5
+            assert a["teacher_boundaries"] == [1, 4, 6, 9, 11]
+        elif call_allocation:
             assert a["allocation"] == [3, 1] and a["early_span"] == 5
             assert a["teacher_boundaries"] == [1, 3, 4, 6, 11]
         else:
@@ -162,8 +166,15 @@ if __name__ == "__main__":
         type=Path,
         metavar=("SOURCE", "CORPUS", "SYMMETRIC", "ASYMMETRIC"),
     )
-    parser.add_argument("--call-allocation", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--call-allocation", action="store_true")
+    mode.add_argument("--rank-study", action="store_true")
     args = parser.parse_args()
-    compare(args.root, args.control, call_allocation=args.call_allocation)
+    compare(
+        args.root,
+        args.control,
+        call_allocation=args.call_allocation,
+        rank_study=args.rank_study,
+    )
     if args.reload:
         reload(args.root, args.control, *args.reload)
