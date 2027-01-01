@@ -58,8 +58,17 @@ def report(root):
                 a = x.mean()
                 e = 2.776445 * x.std(ddof=1) / np.sqrt(5)
                 w.writerow([*key, k, a, np.median(x), min(x), max(x), a - e, a + e])
-    fig, axes = plt.subplots(1, 3, figsize=(13, 5), sharey=True, layout="constrained")
-    for ax, task in zip(axes, ["digits", "shell", "spiral"]):
+    tasks = ["digits"] if boundary else ["digits", "shell", "spiral"]
+    fig, axes = plt.subplots(
+        1,
+        len(tasks),
+        figsize=(5 if boundary else 13, 5),
+        sharey=True,
+        layout="constrained",
+        squeeze=False,
+    )
+    axes = axes[0]
+    for ax, task in zip(axes, tasks):
         for b in (1, 8, 32, 128):
             g = {m: r for (t, m, n), r in groups.items() if t == task and b == n}
             ax.plot(

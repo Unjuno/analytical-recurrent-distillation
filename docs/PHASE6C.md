@@ -1,3 +1,9 @@
 # Phase 6c
 
 On Digits seeds 301–305 compare uniform interpolation, margin-weighted interpolation, interpolation toward the nearest training example of a different teacher class, and their combination. All four recurrent variants use the same initialization, updates, number of teacher queries and number of mixed inputs. The shallow control uses the Phase 6b budget. Weights are proportional to 1 + 4 exp(−margin/2), normalized within batch. Neighbors and margins use training inputs only. Checkpoints are selected on validation agreement. The Phase 6b gates apply to each seed and batch. New splits draw from the same finite Digits corpus.
+
+## Results
+
+All 120 CPU configurations were evaluated. At batch 128, uniform interpolation agreed on 98.62% of examples across seeds. Margin weighting reached 98.84%, nearest cross-class interpolation reached 98.40%, and the combination reached 98.53%. Margin weighting and cross-class interpolation each passed the joint criteria on one of five seeds at batch 128. No variant passed every seed. The mean improvement from weighting alone was 0.22 percentage points. The corpus is reused across splits and individual improvements can reflect sampling noise. Nearest neighbors in pixel space may cross unsupported regions. The results leave open whether the bottleneck is the training distribution or the capacity of the shared block.
+
+[Measurements](../evidence/p6c/summary.csv) and [CPU timing plot](../evidence/p6c/speed.png).
