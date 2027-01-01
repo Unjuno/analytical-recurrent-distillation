@@ -161,3 +161,13 @@ python -m ard6.report runs/step-bias-measure
 python -m ard6.segment_summary runs/step-bias-measure
 python -m ard6.check
 ```
+
+## Phase 6m
+
+```bash
+python -m ard6.deep runs/ranking-new digits --ranking
+python -m ard6.bench runs/ranking-new runs/ranking-measure
+python -m ard6.report runs/ranking-measure
+python -m ard6.segment_summary runs/ranking-measure
+python -m ard6.ranking_errors runs/ranking-measure
+```

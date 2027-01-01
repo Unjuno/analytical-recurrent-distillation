@@ -1,0 +1,16 @@
+seed,method,disagree,student_chose_runner_up,teacher_correct_lost,teacher_errors_fixed
+1301,translation_mean_init_step,0,0,0,0
+1301,translation_match_step,2,2,1,1
+1301,translation_hinge_step,1,1,0,1
+1302,translation_mean_init_step,2,2,0,2
+1302,translation_match_step,1,1,0,1
+1302,translation_hinge_step,3,3,0,3
+1303,translation_mean_init_step,6,6,4,1
+1303,translation_match_step,7,7,4,2
+1303,translation_hinge_step,6,6,2,3
+1304,translation_mean_init_step,3,3,2,1
+1304,translation_match_step,3,3,2,1
+1304,translation_hinge_step,1,1,1,0
+1305,translation_mean_init_step,2,2,2,0
+1305,translation_match_step,2,2,2,0
+1305,translation_hinge_step,4,3,3,0
