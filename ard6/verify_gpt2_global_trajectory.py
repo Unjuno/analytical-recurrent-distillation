@@ -115,6 +115,10 @@ def verify(
                 == arms[arm]["fit"]["validation"][0]
             )
         labels, actual = rec["teacher"], rec["actual"]
+        if coverage:
+            row["teacher_accuracy"] = mean(
+                a == b for a, b in zip(labels, actual, strict=True)
+            )
         for name, arm in arms.items():
             assert (
                 len(arm["ids"]) == len(arm["rank"]) == len(labels) == len(actual) == 384
