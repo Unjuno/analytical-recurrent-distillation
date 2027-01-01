@@ -13,3 +13,14 @@ done
 ```
 
 For the reload experiment, add `--weights runs/gpt2-call-allocation/1701-3-1.pt` when regenerating seed 1701. [Source and dataset hashes](PHASE7_GPT2_DISTILL.md), [2+2 trained control](PHASE7_GPT2_BUDGET.md) and [motivation from block restoration](PHASE7_GPT2_SPLICE.md).
+
+Reproduce the paired and reload analysis with:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_asymmetric \
+  evidence/p7-gpt2-call-allocation evidence/p7-gpt2-budget --call-allocation --reload \
+  runs/gpt2-source runs/wikitext2 runs/gpt2-budget/1701-anchor6-48.pt \
+  runs/gpt2-call-allocation/1701-3-1.pt
+```
+
+The adapter refactor was checked on a small random GPT-2 model by comparing parameters against the prior 2+2 code after two local and two global steps with matching seeds. The 3+1 smoke check also verified three aliases of the early weight tensor, a distinct late tensor, numerical cache/full consistency and cache occupancy corresponding to six calls.

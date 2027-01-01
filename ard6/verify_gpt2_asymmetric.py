@@ -10,15 +10,20 @@ import numpy as np
 from .verify_gpt2_data import write_summary
 
 
-def compare(root, control):
+def compare(root, control, call_allocation=False):
     rows = []
     for seed in range(1701, 1706):
         a = json.loads((root / f"{seed}.json").read_text())
         b = json.loads((control / f"{seed}.json").read_text())
         assert a["seed"] == b["seed"] == seed
         assert a["calls"] == b["calls"] == 6 and a["steps"] == b["steps"] == 48
-        assert a["anchored"] and b["anchored"] and a["early_span"] == 4
-        assert a["teacher_boundaries"] == [1, 3, 5, 8, 11]
+        assert a["anchored"] and b["anchored"]
+        if call_allocation:
+            assert a["allocation"] == [3, 1] and a["early_span"] == 5
+            assert a["teacher_boundaries"] == [1, 3, 4, 6, 11]
+        else:
+            assert a["early_span"] == 4
+            assert a["teacher_boundaries"] == [1, 3, 5, 8, 11]
         row = {"seed": seed}
         for name, trial in (("sym", b), ("asym", a)):
             for k in ("agreement", "nll", "kl", "weight_parameters"):
@@ -59,8 +64,17 @@ def reload(root, control, source, corpus, sym, asym):
     ).eval()
     models = {}
     hashes = {}
-    for label, weight, span in (("sym", sym, 5), ("asym", asym, 4)):
-        model = paired_stage(teacher, True, 6, anchored=True, early_span=span)
+    for label, weight, path in (("sym", sym, control), ("asym", asym, root)):
+        record = json.loads((path / "1701.json").read_text())
+        allocation = record.get("allocation")
+        model = paired_stage(
+            teacher,
+            True,
+            6,
+            anchored=True,
+            early_span=record.get("early_span", 5),
+            allocation=tuple(allocation) if allocation else None,
+        )
         model.load_state_dict(t.load(weight, weights_only=True))
         for j in (0, -1):
             restored = model.transformer.h[j].state_dict()
@@ -148,7 +162,8 @@ if __name__ == "__main__":
         type=Path,
         metavar=("SOURCE", "CORPUS", "SYMMETRIC", "ASYMMETRIC"),
     )
+    parser.add_argument("--call-allocation", action="store_true")
     args = parser.parse_args()
-    compare(args.root, args.control)
+    compare(args.root, args.control, call_allocation=args.call_allocation)
     if args.reload:
         reload(args.root, args.control, *args.reload)
