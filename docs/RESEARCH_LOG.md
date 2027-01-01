@@ -275,3 +275,7 @@ On five fresh CPU splits at 24 updates, replacing the call-5 MSE penalty with a 
 ## GPT-2 directional coverage and transfer
 
 At step 24, targeted projection error was approximately 81% of the frozen anchor on training and validation windows in both arms. Four-position supervision changed teacher Top-1 by +0.47 pp [−0.15, +1.09] versus last-only supervision. The initial aggregate audit rejected one repeated test window across two seeds. The raw trials were retained and the primary aggregate counts that window once. The result points to a distinction between reducing a selected margin error and recovering a full-vocabulary winner. The next matched test will vary the competitor set and include an output-only control to attribute projection improvements. [Protocol and results](PHASE7_GPT2_DIRECTIONAL_COVERAGE.md).
+
+## GPT-2 multiple-rival margin projections
+
+Over five disjoint held-out samples, four rivals versus one changed all-position teacher Top-1 by −0.21 pp [−0.91, +0.49]. The output-only control already reduced validation projection error to 87.4% of its frozen anchor value. Four rivals changed that ratio by −0.00208 [−0.00679, +0.00263] relative to output-only. All measured cached token choices matched full execution. The next capacity test will keep the same shared deployment graph and output objective while comparing adapter updates with updating the full tied middle blocks. [Protocol and results](PHASE7_GPT2_MULTIPLE_RIVALS.md).

@@ -23,3 +23,25 @@ python -m ard6.verify_gpt2_global_trajectory \
   --additional-previous evidence/p7-gpt2-suffix-sensitivity \
   --fixed-step --multiple-rivals
 ```
+
+## Results
+
+All five CPU trials completed. The audit found no exact test-window overlap within this study or against the six antecedent studies. No within-trial train, validation or test window overlapped. Each fitted arm used 393,216 adapter parameters during training and the same six-call shared topology after folding.
+
+| Condition | Teacher Top-1 | Corpus token accuracy | Teacher KL (nats/token) | Validation projection ratio |
+|---|---:|---:|---:|---:|
+| Output only | 26.25% | 8.07% | 2.07076 | 0.87443 |
+| One rival | 26.20% | 7.97% | 2.07496 | 0.87182 |
+| Four rivals | 25.99% | 7.92% | 2.07334 | 0.87235 |
+
+The four-minus-one Top-1 contrast was −0.21 pp [−0.91, +0.49] with a paired 95% t interval. Four rivals versus output-only was −0.26 pp [−0.82, +0.30]. The mean validation projection ratio for four rivals minus output-only was −0.00208 [−0.00679, +0.00263]. For the three additional competitors only, the contrast was −0.00191 [−0.00647, +0.00264]. The output-only objective therefore already reduces these projected errors substantially. The tested auxiliary objectives did not establish an incremental validation reduction or teacher decision gain. Teacher corpus token accuracy was 21.51%. Both the teacher agreement and accuracy preservation gates remain unmet.
+
+Teacher Top-100 recall averaged 80.68% in all arms. WikiText greedy prefix averaged 0.300, 0.292 and 0.267 tokens, respectively. Mean hand-written prompt prefix was 0.68 tokens in every arm. Cached and uncached decisions matched at all 144 WikiText and 30 hand-written prompt positions per seed and condition. Maximum cache-to-full logit discrepancy was 0.000252.
+
+Execution used Linux CPU on AMD EPYC 9V74, Python 3.12.14, PyTorch 2.16.0+cpu, Transformers 4.57.6, float32 and eager attention. Each process used one PyTorch, OMP and MKL thread. Five seeds ran concurrently under a four-CPU quota. CUDA and cpufreq readings were unavailable. Offline gradient calibration averaged 44.6 seconds for training and 9.0 seconds for validation per split. Mean fit times including monitoring were 103.3, 125.2 and 116.5 seconds under contention. No deployment latency or memory comparison was rerun.
+
+This study tests fixed-anchor competitors under one training budget. Fixed directions can become stale and the rank-16 update subspace can constrain otherwise useful corrections. Given the small effects across these supervision ablations, the next comparison should use the same output objective and shared six-call topology while contrasting rank-16 adaptation with updating the full tied middle blocks. This probes a training-capacity explanation without adding deployed parameters or calls. Equal update counts would control the schedule, while the full-weight optimizer may have higher offline cost.
+
+[Raw trials, paired summaries and figures](../evidence/p7-gpt2-multiple-rivals).
+
+![Projection error by rival group during training and validation](../evidence/p7-gpt2-multiple-rivals/projection-learning.png)
