@@ -38,3 +38,13 @@ A tiny random GPT-2 smoke check verified three greedy steps against full-prefix 
 The paired agreement change was +2.29 pp (descriptive 95% interval −1.74 to +6.33). KL and NLL also fell slightly on average, and their paired intervals included zero. The eight-call variant still diverged early in greedy generation. Its largest absolute cached/full logit difference was 1.60e−4, and all 200 tested positions matched internally by Top-1. The teacher has 124.44 million parameters, while the six- and eight-call shared students have 60.65 and 67.74 million, respectively. These findings do not support near-teacher behavior at either shared depth. The eight-call model also reduces block calls by only one-third, below the 50% target.
 
 [Raw quality trials and paired uncertainty](../evidence/p7-gpt2-depth).
+
+## Trained CPU resource results
+
+At batch 128 with eight tokens, six and eight calls gave respective prefill speedups of 3.00× and 1.80× and cached-token speedups of 2.36× and 1.78× against the teacher in this session. Eight-call decode occupied about 400 MB in estimated peak tensors compared with 346 MB for six calls and 678 MB for the teacher. At the same point, cached tensors occupied 50.3 MB for eight calls and 37.7 MB for six calls, compared with 75.5 MB for the teacher. The eight-call readout keeps the fixed vocabulary projection, yielding 77.0% of the teacher's nominal MACs for this cached workload versus 65.6% at six calls. Serialized sizes were 271.0 MB, 242.6 MB and 497.8 MB respectively.
+
+The resource estimates exclude backend workspace and process RSS. The CPU timing was one fixed-length session with three samples per case, and the six-call speed differs from the earlier session. Treat the relative numbers as workload observations, not stable speed guarantees. Eight calls traded slower inference and more bytes than six calls for a modest mean gain in teacher agreement. No model in this experiment preserved GPT-2 generation.
+
+![Paired fidelity and latency tradeoffs](../evidence/p7-gpt2-depth/tradeoff.png)
+
+[CPU timing and storage data](../evidence/p7-gpt2-depth-resources).
