@@ -30,3 +30,9 @@ for seed in 1501 1502 1503 1504 1505; do
 done
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_ffn runs/ffn-checkpoints evidence/p7-ffn runs/ffn-bench
 ```
+
+## CPU benchmark result
+
+The five regenerated checkpoints reproduced the pilot logits within 1e−6 absolute and 1e−5 relative tolerance. The 60 paired configurations show that the shared FFN is faster than the teacher on every measured seed and batch. Mean paired speedup is 2.13×, 1.93×, 1.60× and 1.31× for batches 1, 8, 32 and 128. Ratios of estimated peak tensor bytes are 0.25, 0.32, 0.48 and 0.74. The shared checkpoint is 42,419 bytes. Affine depth falls by 52.6%, while depth counting attention score and value products falls by 47.6%. The latter is short of 50%. A fixed attention path accounts for part of this residual depth, motivating the staged attention probe.
+
+[All timing samples, definitions and paired summaries](../evidence/p7-ffn-bench).
