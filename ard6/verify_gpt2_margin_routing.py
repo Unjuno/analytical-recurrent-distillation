@@ -10,16 +10,17 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, prior):
+def verify(root, prior, hidden=False):
     old_test = {
         h
-        for path in prior.glob("24*.json")
+        for path in prior.glob("2[45]*.json")
         for h in json.loads(path.read_text())["windows"]["test"]
     }
     rows = []
     digest = None
     seen = set()
-    for seed in range(2501, 2506):
+    first_seed = 2601 if hidden else 2501
+    for seed in range(first_seed, first_seed + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
         digest = digest or rec["checkpoint"]
@@ -35,7 +36,21 @@ def verify(root, prior):
         )
         seen.update(tests)
         trace = rec["validation"]
-        assert [x["threshold"] for x in trace] == [0, 0.25, 0.5, 1, 2, 4, None]
+        thresholds = [x["threshold"] for x in trace]
+        if hidden:
+            assert thresholds[0] == "off" and thresholds[-1] == "on"
+            assert len(thresholds) == 7 and thresholds[1:-1] == sorted(
+                thresholds[1:-1], reverse=True
+            )
+            router = rec["router_fit"]
+            assert (
+                router["selected"]
+                == min(router["validation"], key=lambda r: r["mse"])["penalty"]
+            )
+            counts = rec["train_label_counts"]
+            assert set(counts) == {"-1", "0", "1"} and sum(counts.values()) == 512
+        else:
+            assert thresholds == [0, 0.25, 0.5, 1, 2, 4, None]
         assert trace[0]["routed"] == 0 and trace[-1]["routed"] == 192
         assert [x["routed"] for x in trace] == sorted(x["routed"] for x in trace)
         best = max(
@@ -120,5 +135,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("prior", type=Path)
+    parser.add_argument("--hidden", action="store_true")
     args = parser.parse_args()
-    verify(args.root, args.prior)
+    verify(args.root, args.prior, args.hidden)
