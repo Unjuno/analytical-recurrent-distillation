@@ -18,3 +18,12 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_gpt2 \
 ```
 
 [Model and dataset checksums](PHASE7_GPT2_DISTILL.md) and [six-call protocol](PHASE7_GPT2_CHOICE.md).
+
+Rebuild the paired summary and figure using:
+
+```bash
+python -m ard6.verify_gpt2_depth evidence/p7-gpt2-depth evidence/p7-gpt2-choice
+python -m ard6.plot_gpt2_depth evidence/p7-gpt2-depth evidence/p7-gpt2-depth-resources
+```
+
+A tiny random GPT-2 smoke check verified three greedy steps against full-prefix recomputation for each of the 6-, 8- and 12-call sharing constructions. The pretrained benchmark uses full test prompts and separately reloads the measured seed's folded weights.
