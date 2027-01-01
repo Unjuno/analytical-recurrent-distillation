@@ -17,7 +17,19 @@ from .gpt2_state_probes import compare
 from .gpt2_update_placement import fit_budgets, generate_cases, restore
 
 
-def run(source, corpus, weights, output, seed):
+def diversity_schedules(seed):
+    rng = t.Generator().manual_seed(seed)
+    order = t.randperm(128, generator=rng)
+    common, fresh = order[:24], order[24:48]
+    # Use the same second-half ordering on both arms.
+    second = t.randperm(24, generator=rng)
+    return {
+        "repeat": list(t.cat((common, common[second])).split(2)),
+        "novel": list(t.cat((common, fresh[second])).split(2)),
+    }
+
+
+def run(source, corpus, weights, output, seed, diversity=False):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -47,6 +59,8 @@ def run(source, corpus, weights, output, seed):
     for size in (32, 128):
         rng = t.Generator().manual_seed(seed)
         schedules[size] = [t.randint(size, (2,), generator=rng) for _ in range(24)]
+    if diversity:
+        schedules = diversity_schedules(seed)
     used = sorted(
         {int(i) for schedule in schedules.values() for batch in schedule for i in batch}
     )
@@ -133,9 +147,12 @@ def run(source, corpus, weights, output, seed):
                     )
                     result["generation"] = generate_cases(folded, groups, expected)
                     evaluated[chosen] = result
-                results[f"pool{size}_steps{budget}"] = dict(
-                    evaluated[chosen], fit=report
+                arm = (
+                    f"{size}_steps{budget}"
+                    if diversity
+                    else f"pool{size}_steps{budget}"
                 )
+                results[arm] = dict(evaluated[chosen], fit=report)
     with weights.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
     record = dict(
@@ -157,9 +174,10 @@ if __name__ == "__main__":
     for name in ("source", "corpus", "weights", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
+    parser.add_argument("--diversity", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed)
+    run(args.source, args.corpus, args.weights, args.output, args.seed, args.diversity)
