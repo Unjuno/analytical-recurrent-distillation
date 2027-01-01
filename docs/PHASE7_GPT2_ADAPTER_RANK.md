@@ -30,3 +30,18 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.check_gpt2_rank \
   runs/gpt2-source runs/gpt2-budget/1701-anchor6-48.pt \
   runs/gpt2-adapter-rank/1701-rank64.pt evidence/p7-gpt2-adapter-rank/folded-spectrum.csv
 ```
+
+## Results
+
+| Training rank | Teacher Top-1 | Teacher KL (nats/token) | Next-token NLL | Mean greedy prefix |
+|---|---:|---:|---:|---:|
+| 16 | 23.80% | 2.356 | 7.465 | 0.64 |
+| 64 | 23.18% | 2.541 | 7.571 | 0.72 |
+
+Three of five seeds improved agreement, but seed 1702 fell from 22.66% to 13.54%. The paired mean change was −0.625 pp (descriptive 95% interval −6.82 to +5.57). KL, NLL and free-generation differences also had intervals crossing zero. Both model families matched all 200 cache/full internal Top-1 comparisons. Greedy sequences still followed the teacher for only a small fraction of the eight-token horizon. No inference timing was repeated.
+
+The two saved seed-1701 checkpoints reproduced all original test Top-1 IDs. On alternate exact-disjoint test windows, the rank-64 checkpoint had 22.71% agreement versus 20.21% at rank 16 and lower NLL and KL, consistent with its improvement on the original seed-1701 test. These input-set comparisons do not measure retraining variance.
+
+The seed-1701 matrix audit found seven of eight rank-64 folded updates contained at least 90% of squared singular-value energy in one direction. The remaining matrix needed two directions. The largest energy fraction beyond direction 32 was 0.054%. Rank 16 also gave concentrated folded changes (one or two directions explaining 90%). This suggests that the extra nominal capacity was not used broadly under the tested objective and budget, even though the update norm changed. Low energy alone does not show that removing tail directions preserves token decisions.
+
+[Raw runs, paired metrics, alternate windows and matrix spectra](../evidence/p7-gpt2-adapter-rank).
