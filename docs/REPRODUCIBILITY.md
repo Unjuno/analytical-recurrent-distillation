@@ -78,3 +78,12 @@ python -m ard6.report runs/boundary-measure
 ```
 
 For the width intervention, pass `--wide` in addition to `--boundary` and use new paths. Use `python -m ard6.verify_width evidence/p6c evidence/p6c-wide` to verify the fixed controls. Repeat only bench and report with a different output path to reproduce the timing sensitivity check.
+
+## Phase 6d
+
+```bash
+python -m ard6.deep runs/bisect-new digits --bisect
+python -m ard6.bench runs/bisect-new runs/bisect-measure
+python -m ard6.report runs/bisect-measure
+python -m ard6.verify_segment runs/bisect-new runs/bisect-measure/margins.csv
+```

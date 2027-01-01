@@ -47,3 +47,7 @@ Predeclared protocol in bc587e4. Ran five fresh seeds per task, 75 fitted models
 ## Phase 6c
 
 Five Digits splits and 120 CPU measurements. Training-margin weighting improved mean agreement by 0.22 pp over uniform interpolation. No method passed all five seeds. Cross-class interpolation did not improve mean agreement. See [protocol and results](PHASE6C.md). The Transformer prerequisite remains open.
+
+## Phase 6d
+
+Compared five fresh Digits splits with equal-query uniform and bisected segment distillation. Confirmed much smaller teacher margins at bisected training points, but no consistent test fidelity gain or all-seed pass. See [protocol, measurements and analysis](PHASE6D.md).
