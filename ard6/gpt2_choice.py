@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 from time import perf_counter
+from hashlib import sha256
 
 import torch as t
 from transformers import AutoTokenizer, GPT2LMHeadModel
@@ -13,7 +14,17 @@ from .gpt2_e2e import train_logits
 from .gpt2_pilot import PROMPTS, decode, paired_stage
 
 
-def run(source, corpus, output, seed, weights_path, calls=6, anchored=False, steps=12):
+def run(
+    source,
+    corpus,
+    output,
+    seed,
+    weights_path,
+    calls=6,
+    anchored=False,
+    steps=12,
+    train_windows=32,
+):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -25,7 +36,7 @@ def run(source, corpus, output, seed, weights_path, calls=6, anchored=False, ste
     train, val, test = [
         windows(corpus, tokenizer, name, seed + i * 10000, count)
         for i, (name, count) in enumerate(
-            (("train", 32), ("validation", 8), ("test", 24))
+            (("train", train_windows), ("validation", 8), ("test", 24))
         )
     ]
     offset = int(anchored)
@@ -37,9 +48,21 @@ def run(source, corpus, output, seed, weights_path, calls=6, anchored=False, ste
         teacher_states(teacher, val[:, :-1], boundaries),
     )
     with t.no_grad():
-        targets = [
-            teacher(x[:, :-1], use_cache=False).logits for x in (train, val, test)
-        ]
+        targets = []
+        for tokens in (train, val, test):
+            if len(tokens) <= 32:
+                targets.append(teacher(tokens[:, :-1], use_cache=False).logits)
+                continue
+            logits = t.empty(
+                (len(tokens), tokens.shape[1] - 1, teacher.config.vocab_size),
+                dtype=teacher.dtype,
+            )
+            for start in range(0, len(tokens), 16):
+                part = tokens[start : start + 16, :-1]
+                logits[start : start + len(part)] = teacher(
+                    part, use_cache=False
+                ).logits
+            targets.append(logits)
     model = (
         paired_stage(teacher, True, calls, anchored=anchored)
         .eval()
@@ -90,6 +113,16 @@ def run(source, corpus, output, seed, weights_path, calls=6, anchored=False, ste
                 seed=seed,
                 calls=calls,
                 steps=steps,
+                train_windows=train_windows,
+                window_hashes={
+                    name: sha256(v.numpy().tobytes()).hexdigest()
+                    for name, v in (
+                        ("train", train),
+                        ("first32", train[:32]),
+                        ("validation", val),
+                        ("test", test),
+                    )
+                },
                 anchored=anchored,
                 local=local,
                 trained=trained,
@@ -111,7 +144,10 @@ if __name__ == "__main__":
     parser.add_argument("--calls", type=int, choices=(6, 8), default=6)
     parser.add_argument("--anchored", action="store_true")
     parser.add_argument("--steps", type=int, default=12)
+    parser.add_argument("--train-windows", type=int, default=32)
     args = parser.parse_args()
+    if args.train_windows < 4:
+        parser.error("at least four training windows are required")
     if args.steps < 0:
         parser.error("steps must be nonnegative")
     t.set_num_threads(1)
@@ -127,4 +163,5 @@ if __name__ == "__main__":
         args.calls,
         args.anchored,
         args.steps,
+        args.train_windows,
     )
