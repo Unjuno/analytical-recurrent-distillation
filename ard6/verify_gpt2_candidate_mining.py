@@ -106,6 +106,26 @@ def verify(root, prior):
             )
         rows.append(row)
     write_summary(root, "paired", rows)
+    return rows
+
+
+def plot(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.5), layout="constrained")
+    panels = (("agreement", "Teacher Top-1 (%)"), ("top100", "Teacher in Top-100 (%)"))
+    for axis, (key, title) in zip(axes, panels, strict=True):
+        for row in rows:
+            values = [
+                100 * row[f"{arm}_{key}"] for arm in ("baseline", "uniform", "mined")
+            ]
+            axis.plot(range(3), values, "o-", alpha=0.7)
+        axis.set(
+            xticks=range(3), xticklabels=["Frozen", "Uniform", "Mined"], ylabel=title
+        )
+        axis.grid(axis="y", alpha=0.25)
+    fig.savefig(root / "paired-mining.png", dpi=160)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -113,4 +133,4 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("prior", type=Path)
     args = parser.parse_args()
-    verify(args.root, args.prior)
+    plot(args.root, verify(args.root, args.prior))
