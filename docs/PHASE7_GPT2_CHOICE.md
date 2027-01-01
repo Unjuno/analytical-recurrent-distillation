@@ -27,3 +27,14 @@ python -m ard6.verify_gpt2_choice evidence/p7-gpt2-choice evidence/p7-gpt2-e2e
 ```
 
 The audit checks identical local starting predictions, the recorded validation selection, and reported greedy prefixes. Intervals use paired seed differences with four degrees of freedom and are descriptive.
+
+## Fidelity results
+
+| Continuation | Teacher Top-1 agreement | Teacher-to-student KL (nats/token) | Next-token NLL (nats/token) | Mean common greedy prefix |
+|---|---:|---:|---:|---:|
+| Soft distribution only | 8.70% | 3.51 | 8.44 | 0.12 |
+| Soft distribution and hard teacher choice | 11.51% | 3.62 | 8.57 | 0.32 |
+
+The paired Top-1 change was +2.81 pp (descriptive 95% interval −1.77 to +7.39). Paired KL increased by 0.11 nats/token (+0.01 to +0.21) and NLL by 0.13 (+0.03 to +0.22). Thus the hard term shifted the observed decision metric upward while worsening probability metrics. Free generation still diverged almost immediately. All 200 cache/full Top-1 comparisons agreed internally for the hard-term student. The locally fitted starting predictions were reproduced exactly for every seed. This remains far short of the teacher fidelity target.
+
+[Per-seed runs and paired summaries](../evidence/p7-gpt2-choice).
