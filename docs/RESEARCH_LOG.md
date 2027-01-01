@@ -171,3 +171,7 @@ At equal update counts, adapting four final-block matrices alongside LayerNorm i
 ## GPT-2 student-history final-block calibration
 
 Changing corpus suffixes to fixed student-generated suffixes raised mean greedy prefix from 0.36 to 0.56 tokens, with a descriptive paired interval spanning zero and a median change of zero. Corpus teacher Top-1 fell from 25.57% to 23.23% and KL worsened in all five splits. Cache/full predictions still matched at all tested positions. These results leave the six-call GPT-2 fidelity problem open. A separate next test is whether small step-specific modulation of the reused middle transformations, motivated by the Dense step-bias result, improves fidelity at the same loop depth. [Protocol and results](PHASE7_GPT2_FINAL_ROLLOUT.md).
+
+## GPT-2 residual step bias
+
+On five new window sets for the same six-call checkpoint, alternating signs for a 1,536-parameter residual bias preserved the baseline's mean greedy prefix of 1.00 tokens. Repeating the bias reduced the prefix to 0.36 tokens and gave lower NLL and KL than alternating. Top-1 remained at 22–24%, and all 150 cached/full decisions matched within each arm. The result motivates testing input-dependent modulation with the same parameter budget against the repeated and alternating additive controls. [Derivation and results](PHASE7_GPT2_STEP_BIAS.md).
