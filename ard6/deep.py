@@ -16,7 +16,7 @@ def forward(p, x, trace=False):
     return (logits, h, p["calls"]) if trace else logits
 
 
-def train(task, seed, boundary=False):
+def train(task, seed, boundary=False, wide=False):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
     models = {}
@@ -28,6 +28,7 @@ def train(task, seed, boundary=False):
         else ("teacher", "shallow", "labels", "distill", "mix")
     )
     for mode in modes:
+        width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
         teacher = mode == "teacher"
         calls = 8 if teacher else 3
@@ -35,9 +36,9 @@ def train(task, seed, boundary=False):
         t.manual_seed(seed)
         net = nn.ModuleList(
             [
-                nn.Linear(x.size(1), 128),
-                *[nn.Linear(128, 128) for _ in range(count)],
-                nn.Linear(128, c),
+                nn.Linear(x.size(1), width),
+                *[nn.Linear(width, width) for _ in range(count)],
+                nn.Linear(width, c),
             ]
         )
         p = dict(mode=mode, calls=calls, layers=[(a.weight, a.bias) for a in net])
@@ -46,7 +47,10 @@ def train(task, seed, boundary=False):
             with t.no_grad():
                 for j in [0, -1]:
                     for a, b in zip(p["layers"][j], w[j]):
-                        a.copy_(b)
+                        if a.ndim == 2:
+                            a[: b.shape[0], : b.shape[1]].copy_(b)
+                        else:
+                            a[: b.shape[0]].copy_(b)
         opt = t.optim.AdamW(net.parameters(), lr=0.003)
         epochs = 30 if task == "shell" else 60
         scheduler = t.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
@@ -121,4 +125,4 @@ if __name__ == "__main__":
         task = sys.argv[2]
         print(task, s, flush=True)
         with (root / f"{task}-{s}.pt").open("xb") as f:
-            t.save(train(task, s, boundary), f)
+            t.save(train(task, s, boundary, "--wide" in sys.argv), f)
