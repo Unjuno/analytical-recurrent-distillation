@@ -51,3 +51,7 @@ Five Digits splits and 120 CPU measurements. Training-margin weighting improved 
 ## Phase 6d
 
 Compared five fresh Digits splits with equal-query uniform and bisected segment distillation. Confirmed much smaller teacher margins at bisected training points, but no consistent test fidelity gain or all-seed pass. See [protocol, measurements and analysis](PHASE6D.md).
+
+## Phase 6e
+
+Equal-query comparison of a uniform/bisected mixture and both controls on five new Digits splits. The mixture averaged 99.02% agreement with two all-batch passing seeds. Its paired interval versus uniform sampling crossed zero. See [report](PHASE6E.md).

@@ -10,9 +10,12 @@ def report(root):
     deep = (root / "digits-201.json").exists()
     boundary = (root / "digits-301.json").exists()
     bisect = (root / "digits-401.json").exists()
-    boundary = boundary or bisect
+    mixture = (root / "digits-501.json").exists()
+    boundary = boundary or bisect or mixture
     deep = deep or boundary
-    first = 401 if bisect else 301 if boundary else 201 if deep else 101
+    first = (
+        501 if mixture else 401 if bisect else 301 if boundary else 201 if deep else 101
+    )
     for f in sorted(root.glob("*-*.json")):
         data = json.loads(f.read_text())
         rows = data["rows"]
@@ -47,7 +50,9 @@ def report(root):
                     and r["file_bytes"] < ref["file_bytes"]
                 )
                 groups[r["task"], m, b].append(r)
-    assert len(groups) == (12 if bisect else 24 if boundary else 60 if deep else 156)
+    assert len(groups) == (
+        16 if mixture else 12 if bisect else 24 if boundary else 60 if deep else 156
+    )
     with (root / "summary.csv").open("w") as out:
         w = csv.writer(out, lineterminator="\n")
         w.writerow("task method batch metric mean median min max lo95 hi95".split())
