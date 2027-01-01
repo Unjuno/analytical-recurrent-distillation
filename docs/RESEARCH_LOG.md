@@ -91,3 +91,7 @@ Added top-two margin matching and hinge objectives under matched training. Both 
 ## Phase 6n
 
 Uncalibrated mean-initialized, step-bias control met all gates in 5/5 fresh Digits splits and all batches. Affine calibration did not improve fidelity. Use the fixed control for the Dense confirmation and proceed with staged Transformer FFN analysis. [Protocol and results](PHASE6N.md).
+
+## Transformer FFN pilot
+
+Started after the Phase 6n five-split Dense confirmation. The frozen-attention synthetic retrieval pilot matched every teacher decision with three applications of a shared FFN. Scope is a single contextual front end with an eight-FFN teacher stack and includes a depth-matched untied baseline. No latency or cache measurements yet. [Protocol and results](PHASE7_FFN.md).

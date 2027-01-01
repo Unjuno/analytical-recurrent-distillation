@@ -9,3 +9,11 @@ for seed in 1501 1502 1503 1504 1505; do
   OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.transformer_ffn runs/ffn-new "$seed"
 done
 ```
+
+## Pilot result
+
+The teacher averaged 99.98% test accuracy. Both students made identical Top-1 decisions to their teacher on all 5,120 held-out sequences (counted across splits). The shared model uses 9,256 parameters against 39,048 for the teacher and 17,768 for the depth-matched untied student. The FFN count on the sequential path fell from eight to three. The full graph also contains attention, normalization and a readout, so this factor does not describe end-to-end depth. Mean teacher-to-student KL was 0.000569 nats for shared and 0.000435 for untied. Tiny negative teacher self-KL comes from floating point rounding.
+
+This deliberately accessible retrieval task permits the attention front end to solve much of the problem, and a simpler out-of-scope model could potentially match it. The result tests successful transfer on this specific synthetic setup. It does not establish a result on interleaved attention/FFNs or a language model. No latency, peak memory or KV behavior was tested. The next evaluation needs end-to-end resource measurement and a harder or interleaved contextual benchmark before claims about attention compression.
+
+Verify with `python -m ard6.verify_ffn evidence/p7-ffn`. [Raw logits, metrics and validation histories](../evidence/p7-ffn).
