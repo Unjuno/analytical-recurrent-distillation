@@ -19,6 +19,7 @@ def verify(
     additional_previous=(),
     directional=False,
     coverage=False,
+    multiple_rivals=False,
 ):
     earlier = {
         h
@@ -35,9 +36,15 @@ def verify(
                 earlier.update(
                     prior["hashes"] if "hashes" in prior else prior["windows"]["test"]
                 )
+    if multiple_rivals:
+        for directory in (previous, *additional_previous):
+            for path in directory.glob("40*.json"):
+                earlier.update(json.loads(path.read_text())["windows"]["test"])
     rows, seen, digest = [], set(), None
     start = (
-        4001
+        4101
+        if multiple_rivals
+        else 4001
         if coverage
         else 3901
         if directional
@@ -86,10 +93,16 @@ def verify(
             names.add("latest")
         if coverage:
             objectives = ["directional_step24", "distributed_step24"]
+            if multiple_rivals:
+                objectives = [
+                    "output_step24",
+                    "single_rival_step24",
+                    "multi_rival_step24",
+                ]
             names = {"baseline", *objectives}
             assert row["prior_test_overlap"] == 0
             row["unique_test_windows"] = len(window_indices)
-            audit_projection(rec, row)
+            audit_projection(rec, row, multiple_rivals)
         elif directional:
             objectives = ["latest_step24", "directional_step24"]
             names = {"baseline", *objectives}
@@ -203,7 +216,7 @@ def verify(
                     cache += item["cache_matches"]
                 row[f"{name}_{group}_prefix"] = mean(values)
                 row[f"{name}_{group}_cache_matches"] = cache
-        if coverage:
+        if coverage and not multiple_rivals:
             row["distributed_minus_directional_full_window_agreement"] = (
                 row["distributed_step24_full_window_agreement"]
                 - row["directional_step24_full_window_agreement"]
@@ -220,14 +233,27 @@ def verify(
                 "wiki_prefix",
                 "hand_prefix",
             ):
-                left, right = (
-                    ("distributed", "directional")
+                comparisons = (
+                    (
+                        ("multi_rival", "single_rival"),
+                        ("multi_rival", "output"),
+                        ("single_rival", "output"),
+                    )
+                    if multiple_rivals
+                    else (("distributed", "directional"),)
                     if coverage
-                    else ("directional", "latest")
+                    else (("directional", "latest"),)
                 )
-                row[f"{left}_minus_{right}_{metric}"] = (
-                    row[f"{left}_step24_{metric}"] - row[f"{right}_step24_{metric}"]
-                )
+                for left, right in comparisons:
+                    row[f"{left}_minus_{right}_{metric}"] = (
+                        row[f"{left}_step24_{metric}"] - row[f"{right}_step24_{metric}"]
+                    )
+            if multiple_rivals:
+                for left, right in comparisons:
+                    row[f"{left}_minus_{right}_full_window_agreement"] = (
+                        row[f"{left}_step24_full_window_agreement"]
+                        - row[f"{right}_step24_full_window_agreement"]
+                    )
         else:
             for key in (
                 "agreement",
@@ -269,11 +295,17 @@ def verify(
     return rows
 
 
-def audit_projection(rec, row):
+def audit_projection(rec, row, multiple_rivals=False):
     info = rec["calibration"]
     assert info["positions"] == [3, 7, 11, 15]
+    rivals = info.get("rivals_per_position", 1)
+    assert rivals == (4 if multiple_rivals else 1)
+    train_projection = info["train_projection"]
+    control = (
+        mean(train_projection[::rivals]) if multiple_rivals else train_projection[-1]
+    )
     for projected, multiplier in zip(
-        (info["train_projection"][-1], mean(info["train_projection"])),
+        (control, mean(train_projection)),
         info["multipliers"],
         strict=True,
     ):
@@ -281,15 +313,22 @@ def audit_projection(rec, row):
     for key in ("train_seconds", "validation_seconds"):
         assert math.isfinite(info[key]) and info[key] > 0
         row[f"calibration_{key}"] = info[key]
-    assert set(rec["projection_learning"]) == {"directional", "distributed"}
+    arms = (
+        {"output", "single_rival", "multi_rival"}
+        if multiple_rivals
+        else {"directional", "distributed"}
+    )
+    assert set(rec["projection_learning"]) == arms
     for arm, trace in rec["projection_learning"].items():
         assert [x["step"] for x in trace] == [0, 12, 24]
         for split in ("train", "validation"):
             anchor = info[f"{split}_projection"]
-            assert len(anchor) == 4 and all(math.isfinite(x) and x > 0 for x in anchor)
+            assert len(anchor) == 4 * rivals and all(
+                math.isfinite(x) and x > 0 for x in anchor
+            )
             for sample in trace:
                 values = sample[split]
-                assert len(values) == 4 and all(
+                assert len(values) == 4 * rivals and all(
                     math.isfinite(x) and x >= 0 for x in values
                 )
                 if sample["step"] == 0:
@@ -298,20 +337,55 @@ def audit_projection(rec, row):
                 step = sample["step"]
                 row[f"{arm}_{split}_last_s{step}"] = values[-1] / anchor[-1]
                 row[f"{arm}_{split}_mean_s{step}"] = mean(values) / mean(anchor)
-                for i, position in enumerate(info["positions"]):
-                    row[f"{arm}_{split}_p{position}_s{step}"] = values[i] / anchor[i]
+                if multiple_rivals:
+                    row[f"{arm}_{split}_first_rival_s{step}"] = mean(
+                        values[::rivals]
+                    ) / mean(anchor[::rivals])
+                    extra = [i for i in range(len(anchor)) if i % rivals]
+                    row[f"{arm}_{split}_other_rivals_s{step}"] = mean(
+                        values[i] for i in extra
+                    ) / mean(anchor[i] for i in extra)
+                else:
+                    for i, position in enumerate(info["positions"]):
+                        row[f"{arm}_{split}_p{position}_s{step}"] = (
+                            values[i] / anchor[i]
+                        )
+    if multiple_rivals:
+        for split in ("train", "validation"):
+            for metric in ("first_rival", "other_rivals", "mean"):
+                for left, right in (
+                    ("multi_rival", "single_rival"),
+                    ("multi_rival", "output"),
+                    ("single_rival", "output"),
+                ):
+                    row[f"{left}_minus_{right}_{split}_{metric}_s24"] = (
+                        row[f"{left}_{split}_{metric}_s24"]
+                        - row[f"{right}_{split}_{metric}_s24"]
+                    )
 
 
-def plot_projection(root, rows):
+def plot_projection(root, rows, multiple_rivals=False):
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
     steps = (0, 12, 24)
-    for ax, metric in zip(axes, ("last", "mean"), strict=True):
-        for arm, label in (
-            ("directional", "Last only"),
-            ("distributed", "Four positions"),
-        ):
+    metrics = ("first_rival", "other_rivals") if multiple_rivals else ("last", "mean")
+    labels = (
+        ("First rival", "Other rivals")
+        if multiple_rivals
+        else ("Last-position projection", "Four-position mean")
+    )
+    arms = (
+        (
+            ("output", "Output"),
+            ("single_rival", "One rival"),
+            ("multi_rival", "Four rivals"),
+        )
+        if multiple_rivals
+        else (("directional", "Last only"), ("distributed", "Four positions"))
+    )
+    for ax, metric, title in zip(axes, metrics, labels, strict=True):
+        for arm, label in arms:
             for split, line in (("train", "-"), ("validation", "--")):
                 values = [
                     mean(row[f"{arm}_{split}_{metric}_s{s}"] for row in rows)
@@ -321,9 +395,7 @@ def plot_projection(root, rows):
         ax.set(
             xlabel="Optimizer update",
             ylabel="Projection error / frozen anchor",
-            title="Last-position projection"
-            if metric == "last"
-            else "Four-position mean",
+            title=title,
         )
         ax.grid(axis="y", alpha=0.25)
     axes[0].legend(frameon=False, fontsize=8)
@@ -331,7 +403,15 @@ def plot_projection(root, rows):
     plt.close(fig)
 
 
-def plot(root, rows, fixed=False, latest=False, directional=False, coverage=False):
+def plot(
+    root,
+    rows,
+    fixed=False,
+    latest=False,
+    directional=False,
+    coverage=False,
+    multiple_rivals=False,
+):
     suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
 
@@ -356,7 +436,14 @@ def plot(root, rows, fixed=False, latest=False, directional=False, coverage=Fals
             ("directional_step24", "Last only"),
             ("distributed_step24", "Four positions"),
         ]
-        plot_projection(root, rows)
+        plot_projection(root, rows, multiple_rivals)
+    if multiple_rivals:
+        series = [
+            ("baseline", "Frozen"),
+            ("output_step24", "Output"),
+            ("single_rival_step24", "One rival"),
+            ("multi_rival_step24", "Four rivals"),
+        ]
     positions = range(len(series))
     for name, label in series:
         axes[0].plot(
@@ -394,7 +481,10 @@ if __name__ == "__main__":
     parser.add_argument("--additional-previous", type=Path, action="append", default=[])
     parser.add_argument("--directional", action="store_true")
     parser.add_argument("--coverage", action="store_true")
+    parser.add_argument("--multiple-rivals", action="store_true")
     args = parser.parse_args()
+    if args.multiple_rivals:
+        args.coverage = True
     if args.coverage:
         args.directional = True
     if args.directional and (not args.fixed_step or args.latest_boundary):
@@ -409,6 +499,7 @@ if __name__ == "__main__":
         args.additional_previous,
         args.directional,
         args.coverage,
+        args.multiple_rivals,
     )
     plot(
         args.root,
@@ -417,4 +508,5 @@ if __name__ == "__main__":
         args.latest_boundary,
         args.directional,
         args.coverage,
+        args.multiple_rivals,
     )
