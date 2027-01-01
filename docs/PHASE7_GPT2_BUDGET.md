@@ -16,3 +16,18 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
 ```
 
 [Source hashes](PHASE7_GPT2_DISTILL.md) and [matched 12-step control](PHASE7_GPT2_ANCHOR6.md).
+
+## Held-out fidelity
+
+All five rebuilt local controls reproduced the previous Top-1 IDs. Their full validation histories through update 12 also matched the previous run within tolerance. The extended runs selected updates 40–48 by validation KL.
+
+| Six-call anchored student | Teacher Top-1 | NLL (nats/token) | Teacher KL (nats/token) | Mean matching greedy prefix |
+|---|---:|---:|---:|---:|
+| 12-update budget | 17.50% | 7.90 | 2.92 | 0.44 |
+| 48-update budget | 23.80% | 7.47 | 2.36 | 0.64 |
+
+Agreement improved in all five matched seeds. The mean paired effect was +6.30 pp (descriptive 95% interval +1.88 to +10.72). Paired NLL fell by 0.44 nats/token and KL by 0.56. Greedy matching-prefix length increased by 0.20 tokens, with a paired interval of −0.19 to +0.59. Cached/full Top-1 remained identical for all 200 evaluated generated tokens. Thus a longer budget improved teacher-forced fidelity under this small fixed data regime. It did not preserve free generation. The result does not establish the impact of increasing data coverage or more compute after 48 updates. Both versions use exactly 67,736,832 deployed parameters and six block calls. This experiment did not repeat deployment latency measurement.
+
+![Five validation trajectories](../evidence/p7-gpt2-budget/validation.png)
+
+[Raw runs and paired intervals](../evidence/p7-gpt2-budget).
