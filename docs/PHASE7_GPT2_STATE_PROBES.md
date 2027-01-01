@@ -18,3 +18,18 @@ python -m ard6.verify_gpt2_state_probes \
 ```
 
 [Checkpoint reconstruction](PHASE7_GPT2_BUDGET.md) and [source hashes](PHASE7_GPT2_DISTILL.md).
+
+## Results
+
+| Readout | Teacher Top-1 | Corpus accuracy | Overall teacher Top-100 | Missing candidates recovered into Top-100 | Existing Top-100 candidates retained |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Unmodified final readout | 22.71% | 5.26% | 77.29% | 0% | 100% |
+| After call 3 | 24.17% | 6.30% | 74.95% | 13.06% | 93.12% |
+| After call 5 | 24.90% | 6.35% | 75.16% | 14.24% | 93.02% |
+| After call 6 | 22.66% | 5.16% | 72.19% | 9.61% | 90.56% |
+
+The baseline missed the teacher's token in its top 100 on 436 of 1,920 decisions. The call-3 probe recovered an additional 3.44 pp of these cases compared with the equal-capacity final-state probe (descriptive paired 95% t interval +1.38 to +5.51 pp). The call-5 difference was +4.62 pp (−0.97 to +10.21 pp). No probe made any baseline-missing token its first choice. Overall Top-100 fell for all three relative to the unmodified readout. The call-3 decline was 2.34 pp (−3.70 to −0.99 pp). Its Top-1 difference relative to the final-state probe was +1.51 pp (−0.38 to +3.40 pp).
+
+The call-3 and call-5 probes achieved teacher KL of 2.345 and 2.341 nats/token, respectively, versus 2.418 unmodified and 2.507 with the final-state probe. The final-state probe achieved the lowest hidden-state MSE among probes (3.223 versus 3.298 and 3.235). Thus the hidden-state fit criterion and token-distribution fidelity gave different orderings. The results show some useful rank information accessible from intermediate states under the tested readout, with simultaneous losses in baseline candidates. They do not establish that the information is absent from final states or that a learned deployment router can select when to trust a probe.
+
+No exact test window repeated across the five sets or the preceding decision audit. Within each fit there were no exact duplicates across the official train, validation and test partitions. The pinned teacher and student tied vocabulary weights were verified equal. All measurements use one checkpoint on CPU, with no real-time or memory claims for the probe. [Raw ranks, validation traces and paired summaries](../evidence/p7-gpt2-state-probes).
