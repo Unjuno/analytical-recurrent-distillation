@@ -54,7 +54,7 @@ def compare(logits, reference, target, hidden, teacher_hidden):
 
 
 @t.inference_mode()
-def run(source, corpus, weights, output, seed):
+def collect(source, corpus, weights, seed):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = GPT2LMHeadModel.from_pretrained(
         source, local_files_only=True, attn_implementation="eager"
@@ -87,6 +87,12 @@ def run(source, corpus, weights, output, seed):
         )
         targets.append(target)
 
+    return tokenizer, teacher, model, data, hashes, states, targets
+
+
+@t.inference_mode()
+def run(source, corpus, weights, output, seed):
+    _, _, model, data, hashes, states, targets = collect(source, corpus, weights, seed)
     reference = model.lm_head(targets[2])
     actual_tokens = data[2][:, 1:].flatten()
     final = states[2]["final"]
