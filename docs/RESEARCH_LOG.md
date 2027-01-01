@@ -263,3 +263,7 @@ On five fresh CPU splits, the fixed 24-update trajectory arm reduced aligned sta
 ## GPT-2 latest-boundary supervision
 
 At 24 updates over five fresh CPU splits, latest-only supervision changed teacher Top-1 by −0.10 pp [−0.28, +0.07] versus supervision at four boundaries. Latest-only reduced call-5 normalized error versus output-only, but the four-boundary arm reached a slightly lower mean error at call 5. Greedy prefix means tied and all measured cached token choices matched uncached decoding. The next diagnostic will test whether the student suffix's sensitivity to state error explains the weak connection between state NMSE and teacher ranking. [Protocol and results](PHASE7_GPT2_LATEST_BOUNDARY.md).
+
+## GPT-2 terminal suffix sensitivity
+
+In a five-set frozen-checkpoint Oracle, the gradient component of the teacher state correction recovered 72 of 86 original next-token misses. The equal-norm and equal-state-error controls recovered none. The margin contrast versus the equal-norm control was +9.33 logits [7.87, 10.79]. The full-state swap matched 120 of 120 teacher winners. Training-only directional supervision is the next test of whether the signal generalizes when the teacher is absent from inference. [Protocol and results](PHASE7_GPT2_SUFFIX_SENSITIVITY.md).
