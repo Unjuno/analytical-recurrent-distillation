@@ -12,3 +12,5 @@ python -m ard6.verify_gpt2_spectral_ablation runs/gpt2-spectral-ablation/trials.
 ```
 
 [Starting model and training sources](PHASE7_GPT2_DISTILL.md), [rank-16 checkpoint](PHASE7_GPT2_BUDGET.md) and [rank-64 checkpoint](PHASE7_GPT2_ADAPTER_RANK.md).
+
+The paired table includes mean, range and descriptive 95% t intervals for changes from each corresponding full checkpoint. These intervals describe variation across five evaluation sets for the same fitted weights. The zero-direction arm is the shared initialization for the adapted matrices. Non-adapted tensors are the checkpoint's own tensors in every arm. SVD changes are computed for the eight unique matrices and then written to their existing aliased copies once.

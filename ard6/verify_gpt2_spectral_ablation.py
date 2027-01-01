@@ -55,11 +55,23 @@ def summarize(path):
                 mean_energy=np.mean(spectra),
                 min_energy=min(spectra),
             )
+            full = {
+                r["seed"]: r
+                for r in records
+                if r["training_rank"] == train_rank and r["kept"] == "full"
+            }
             for metric in ("agreement", "checkpoint_agreement", "nll", "kl"):
                 values = np.array([r[metric] for r in rows])
                 result[metric] = values.mean()
                 result[metric + "_min"] = min(values)
                 result[metric + "_max"] = max(values)
+                if metric != "checkpoint_agreement":
+                    delta = values - np.array([full[r["seed"]][metric] for r in rows])
+                    mean = delta.mean()
+                    half = 2.776445 * delta.std(ddof=1) / np.sqrt(len(delta))
+                    result[f"{metric}_delta"] = mean
+                    result[f"{metric}_delta_lo95"] = mean - half
+                    result[f"{metric}_delta_hi95"] = mean + half
             result["mean_greedy_prefix"] = (
                 np.mean([g["prefix"] for g in gen]) if gen else ""
             )
@@ -72,7 +84,7 @@ def summarize(path):
     for rank in (16, 64):
         rows = [r for r in summary if r["training_rank"] == rank]
         axes[0].plot(
-            [100 * r["mean_energy"] for r in rows],
+            range(6),
             [100 * r["agreement"] for r in rows],
             "o-",
             label=f"Train rank {rank}",
@@ -83,7 +95,12 @@ def summarize(path):
             "o-",
             label=f"Train rank {rank}",
         )
-    axes[0].set(xlabel="Update energy kept (%)", ylabel="Teacher Top-1 agreement (%)")
+    axes[0].set(
+        xticks=range(6),
+        xticklabels=ranks,
+        xlabel="SVD directions kept per matrix",
+        ylabel="Teacher Top-1 agreement (%)",
+    )
     axes[1].set(
         xticks=range(6),
         xticklabels=ranks,
