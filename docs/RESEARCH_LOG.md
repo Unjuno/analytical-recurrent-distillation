@@ -283,3 +283,7 @@ Over five disjoint held-out samples, four rivals versus one changed all-position
 ## GPT-2 full tied-middle optimization
 
 All fitted graphs retained the same six calls, tied pairs and 67,736,832 unique deployed parameters. Updating all 14,175,744 middle weights at 0.00003 tied the rank-16 comparator at 27.09% held-out teacher Top-1. The 0.0001 arm reached 28.10%, with a +1.01 pp [−1.45, +3.46] paired contrast versus rank 16 and no clear validation advantage. The primary aggregate counts one repeated test window once. To test a data-exposure explanation, the next experiment will compare more distinct training windows against cycling a smaller pool with the same extended full-weight update budget. [Protocol and results](PHASE7_GPT2_FULL_MIDDLE.md).
+
+## GPT-2 full-weight window exposure
+
+Five seeds shared the first 24 updates and ran to 72 updates with either 48 repeated windows or 144 distinct windows. Both matched 526 of 1920 test decisions, a paired difference of 0.00 pp [−2.08, +2.08]. The effect on test KL was −0.0285 [−0.0715, +0.0145]. Agreement changed substantially on the pools receiving additional exposure, with uncertain independent transfer. The next matched experiment will vary winner-hinge weight at the same window schedule to test the tradeoff with output distribution and free generation. [Protocol and results](PHASE7_GPT2_FULL_EXPOSURE.md).
