@@ -255,3 +255,7 @@ With identical windows and update order, weighting the 22–33 confident missing
 ## GPT-2 global training with aligned intermediate targets
 
 Adding an aligned trajectory term to the shared middle fit reduced normalized state error on every split. Teacher Top-1 increased from 24.58% to 25.68%, with a paired interval crossing zero. Seventeen of the 21 additional matched decisions came from one split where output-only validation selected the frozen checkpoint and trajectory selected step 12. The next test will compare matched checkpoints on the same held-out windows using a preregistered step and validation rule in separate analyses, to distinguish better intermediate learning from better checkpoint eligibility. [Protocol and results](PHASE7_GPT2_GLOBAL_TRAJECTORY.md).
+
+## GPT-2 checkpoint-controlled trajectory supervision
+
+On five fresh CPU splits, the fixed 24-update trajectory arm reduced aligned state NMSE by 0.00148 and changed teacher Top-1 by +0.21 pp [−0.37, +0.79]. The validation-selected Top-1 contrast was +0.36 pp [−0.34, +1.07]. WikiText greedy prefix was tied in both comparisons, and cached and uncached token choices matched at every measured position. The next ablation will isolate the latest supervised boundary to test whether equal weighting across four boundaries dilutes output-relevant signal. [Protocol and results](PHASE7_GPT2_CHECKPOINT_CONTROL.md).

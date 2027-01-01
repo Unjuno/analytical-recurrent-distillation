@@ -11,14 +11,15 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, previous):
+def verify(root, previous, fixed=False):
     earlier = {
         h
-        for p in previous.glob("34*.json")
+        for p in previous.glob("3[45]*.json")
         for h in json.loads(p.read_text())["windows"]["test"]
     }
     rows, seen, digest = [], set(), None
-    for seed in range(3501, 3506):
+    start = 3601 if fixed else 3501
+    for seed in range(start, start + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
         digest = digest or rec["checkpoint"]
@@ -41,7 +42,16 @@ def verify(root, previous):
         )
         seen.update(tests)
         arms = rec["results"]
-        assert set(arms) == {"baseline", "output", "trajectory"}
+        names = {"baseline", "output", "trajectory"}
+        if fixed:
+            names |= {"output_step24", "trajectory_step24"}
+            for arm in ("output", "trajectory"):
+                selected = arms[arm]["fit"]
+                terminal = arms[f"{arm}_step24"]["fit"]
+                assert selected["validation"] == terminal["validation"]
+                if selected["selected"] == 24:
+                    assert arms[arm] == arms[f"{arm}_step24"]
+        assert set(arms) == names
         assert (
             arms["output"]["fit"]["validation"][0]
             == arms["trajectory"]["fit"]["validation"][0]
@@ -57,12 +67,19 @@ def verify(root, previous):
                 assert fit["trainable_parameters"] == 393216
                 assert [x["step"] for x in trace] == list(range(0, 25, 3))
                 eligible = [x for x in trace if x["kl"] <= trace[0]["kl"]]
-                assert (
-                    fit["selected"]
-                    == max(
+                chosen = (
+                    24
+                    if name.endswith("_step24")
+                    else max(
                         eligible, key=lambda r: (r["agreement"], -r["kl"], -r["step"])
                     )["step"]
                 )
+                assert fit["selected"] == chosen
+                if fixed:
+                    row[f"{name}_validation_kl_delta"] = (
+                        next(x["kl"] for x in trace if x["step"] == chosen)
+                        - trace[0]["kl"]
+                    )
                 row[f"{name}_selected"] = fit["selected"]
                 row[f"{name}_seconds"] = fit["seconds"]
             row[f"{name}_agreement"] = mean(
@@ -106,20 +123,27 @@ def verify(root, previous):
             row[f"trajectory_minus_output_{key}"] = (
                 row[f"trajectory_{key}"] - row[f"output_{key}"]
             )
+            if fixed:
+                gap = row[f"trajectory_step24_{key}"] - row[f"output_step24_{key}"]
+                row[f"fixed_trajectory_minus_output_{key}"] = gap
+                row[f"selected_minus_fixed_effect_{key}"] = (
+                    row[f"trajectory_minus_output_{key}"] - gap
+                )
         rows.append(row)
     write_summary(root, "paired", rows)
     return rows
 
 
-def plot(root, rows):
+def plot(root, rows, fixed=False):
+    suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
 
     calls = (2, 3, 4, 5)
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
     for name, label in (
         ("baseline", "Frozen"),
-        ("output", "Output"),
-        ("trajectory", "Trajectory"),
+        (f"output{suffix}", "Output"),
+        (f"trajectory{suffix}", "Trajectory"),
     ):
         axes[0].plot(
             calls,
@@ -134,7 +158,7 @@ def plot(root, rows):
             range(3),
             [
                 100 * row[f"{name}_agreement"]
-                for name in ("baseline", "output", "trajectory")
+                for name in ("baseline", f"output{suffix}", f"trajectory{suffix}")
             ],
             "o-",
             alpha=0.7,
@@ -154,5 +178,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("previous", type=Path)
+    parser.add_argument("--fixed-step", action="store_true")
     args = parser.parse_args()
-    plot(args.root, verify(args.root, args.previous))
+    plot(args.root, verify(args.root, args.previous, args.fixed_step), args.fixed_step)
