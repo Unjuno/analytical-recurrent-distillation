@@ -157,6 +157,7 @@ def run(
     coverage=False,
     multiple_rivals=False,
     full_middle=False,
+    exposure=False,
 ):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -166,15 +167,20 @@ def run(
         .eval()
         .requires_grad_(False)
     )
+    train_windows = 144 if exposure else 48
     data = {
         name: windows(corpus, tok, name, seed + i * 10000, n)
-        for i, (name, n) in enumerate((("train", 48), ("validation", 12), ("test", 24)))
+        for i, (name, n) in enumerate(
+            (("train", train_windows), ("validation", 12), ("test", 24))
+        )
     }
     hashes = {
         name: [hashlib.sha256(row.numpy().tobytes()).hexdigest() for row in batch]
         for name, batch in data.items()
     }
     assert not any(set(a) & set(b) for a, b in combinations(hashes.values(), 2))
+    if exposure:
+        assert len(set(hashes["train"])) == train_windows
     train_ref, train_aligned, _ = reference(teacher, data["train"])
     with t.no_grad():
         val_ref = teacher(data["validation"][:, :-1], use_cache=False).logits
@@ -184,6 +190,22 @@ def run(
     scales = [layer.square().mean().clamp_min(1e-8) for layer in train_aligned]
     rng = t.Generator().manual_seed(seed)
     schedule = list(t.randperm(48, generator=rng).split(2))
+    if exposure:
+        schedules = {
+            "repeat": schedule
+            + [
+                batch
+                for _ in range(2)
+                for batch in t.randperm(48, generator=rng).split(2)
+            ],
+            "diverse": schedule
+            + list(
+                (
+                    48
+                    + t.randperm(96, generator=t.Generator().manual_seed(seed + 9000))
+                ).split(2)
+            ),
+        }
     groups = {
         "wiki": [data["test"][:, :8]],
         "hand": [tok(g[0], return_tensors="pt").input_ids for g in PROMPTS],
@@ -277,6 +299,9 @@ def run(
     if full_middle:
         objectives = {arm: () for arm in FULL_MIDDLE_RATES}
 
+    if exposure:
+        objectives = {"repeat": (), "diverse": ()}
+
     def configure(model, full_weights):
         blocks = model.transformer.h
         if full_weights:
@@ -353,39 +378,52 @@ def run(
 
         if coverage:
             learning[arm] = []
+        arm_schedule = schedules[arm] if exposure else schedule
+        terminal_step = len(arm_schedule)
+        rate = 1e-4 if exposure else FULL_MIDDLE_RATES[arm] if full_middle else 0.001
         report, values = fit_budgets(
             predict,
             params,
             train_ref,
             val_ref,
-            schedule,
-            (24,),
+            arm_schedule,
+            (terminal_step,),
             auxiliary_loss=auxiliary if supervised else None,
             on_step=audit if coverage else None,
-            learning_rate=FULL_MIDDLE_RATES[arm] if full_middle else 0.001,
-        )[24]
+            learning_rate=rate,
+            validation_interval=6 if exposure else 3,
+        )[terminal_step]
         if coverage:
             audit(24)
         if full_middle:
-            report["learning_rate"] = FULL_MIDDLE_RATES[arm]
+            report["learning_rate"] = rate
+            regions = {"common": t.arange(48)}
+            if exposure:
+                regions["extra"] = t.arange(48, train_windows)
             with t.no_grad():
-                counts, divergences = [], []
-                for idx in t.arange(len(data["train"])).split(4):
-                    logp = predict("train", idx).log_softmax(-1)
-                    target = train_ref[idx]
-                    counts.append(int((logp.argmax(-1) == target.argmax(-1)).sum()))
-                    divergences.append(
-                        float(
-                            F.kl_div(logp, target.softmax(-1), reduction="batchmean")
-                            / logp.size(1)
+                for region, indices in regions.items():
+                    counts, divergences = [], []
+                    for idx in indices.split(4):
+                        logp = predict("train", idx).log_softmax(-1)
+                        target = train_ref[idx]
+                        counts.append(int((logp.argmax(-1) == target.argmax(-1)).sum()))
+                        divergences.append(
+                            float(
+                                F.kl_div(
+                                    logp, target.softmax(-1), reduction="batchmean"
+                                )
+                                / logp.size(1)
+                            )
                         )
+                    prefix = f"{region}_" if exposure else ""
+                    report[f"{prefix}terminal_train_matches"] = sum(counts)
+                    report[f"{prefix}terminal_train_kl"] = sum(divergences) / len(
+                        divergences
                     )
-                report["terminal_train_matches"] = sum(counts)
-                report["terminal_train_kl"] = sum(divergences) / len(divergences)
         snapshots = [(arm, values, report["selected"])]
         if fixed_step:
             terminal = [p.detach().clone() for p in params]
-            snapshots.append((f"{arm}_step24", terminal, 24))
+            snapshots.append((f"{arm}_step{terminal_step}", terminal, terminal_step))
         if directional or full_middle:
             snapshots = snapshots[-1:]
         evaluated = {}
@@ -435,6 +473,10 @@ def run(
         "expected": expected,
         "results": results,
     }
+    if exposure:
+        rec["exposure_schedules"] = {
+            arm: [x.tolist() for x in plan] for arm, plan in schedules.items()
+        }
     if directional:
         rec["calibration"] = calibration
     if coverage:
@@ -460,7 +502,10 @@ if __name__ == "__main__":
     parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--multiple-rivals", action="store_true")
     parser.add_argument("--full-middle", action="store_true")
+    parser.add_argument("--exposure", action="store_true")
     args = parser.parse_args()
+    if args.exposure:
+        args.full_middle = True
     if args.full_middle and (
         not args.fixed_step
         or any(
@@ -497,4 +542,5 @@ if __name__ == "__main__":
         args.coverage,
         args.multiple_rivals,
         args.full_middle,
+        args.exposure,
     )

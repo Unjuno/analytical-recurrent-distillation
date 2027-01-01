@@ -31,6 +31,7 @@ def fit_budgets(
     loss_weights=None,
     auxiliary_loss=None,
     learning_rate=0.001,
+    validation_interval=3,
 ):
     opt = t.optim.AdamW(parameters, lr=learning_rate, weight_decay=0.0)
     probabilities = val_ref.softmax(-1)
@@ -38,7 +39,7 @@ def fit_budgets(
     trace, best, outcomes = [], None, {}
     start = perf_counter()
     for step in range(len(schedule) + 1):
-        if step % 3 == 0:
+        if step % validation_interval == 0:
             with t.no_grad():
                 logits = predict("validation", slice(None))
                 kl = float(

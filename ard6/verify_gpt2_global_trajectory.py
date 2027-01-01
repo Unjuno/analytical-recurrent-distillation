@@ -21,6 +21,7 @@ def verify(
     coverage=False,
     multiple_rivals=False,
     full_middle=False,
+    exposure=False,
 ):
     earlier = {
         h
@@ -41,11 +42,19 @@ def verify(
                 )
     if multiple_rivals or full_middle:
         for directory in (previous, *additional_previous):
-            for path in directory.glob("4[01]*.json" if full_middle else "40*.json"):
+            for path in directory.glob(
+                "4[012]*.json"
+                if exposure
+                else "4[01]*.json"
+                if full_middle
+                else "40*.json"
+            ):
                 earlier.update(json.loads(path.read_text())["windows"]["test"])
     rows, seen, digest = [], set(), None
     start = (
-        4201
+        4301
+        if exposure
+        else 4201
         if full_middle
         else 4101
         if multiple_rivals
@@ -72,7 +81,11 @@ def verify(
         assert len(schedule) == 24 and all(len(batch) == 2 for batch in schedule)
         assert sorted(i for batch in schedule for i in batch) == list(range(48))
         parts = rec["windows"]
-        assert [len(parts[n]) for n in ("train", "validation", "test")] == [48, 12, 24]
+        assert [len(parts[n]) for n in ("train", "validation", "test")] == [
+            144 if exposure else 48,
+            12,
+            24,
+        ]
         assert not any(set(a) & set(b) for a, b in combinations(parts.values(), 2))
         tests = set(parts["test"])
         row = {
@@ -100,6 +113,10 @@ def verify(
             names.add("latest")
         if full_middle:
             objectives = ["adapter_step24", "full_low_step24", "full_high_step24"]
+            if exposure:
+                objectives = ["repeat_step72", "diverse_step72"]
+                audit_exposure(rec, objectives)
+
             names = {"baseline", *objectives}
             row["unique_test_windows"] = len(window_indices)
             assert len({arms[name]["deployed_parameters"] for name in objectives}) == 1
@@ -164,7 +181,25 @@ def verify(
             if name != "baseline":
                 fit = arm["fit"]
                 trace = fit["validation"]
-                if full_middle:
+                if exposure:
+                    assert fit["learning_rate"] == 1e-4
+                    assert fit["trainable_parameters"] == 14175744
+                    for region, size in (("common", 768), ("extra", 1536)):
+                        matches = fit[f"{region}_terminal_train_matches"]
+                        kl = fit[f"{region}_terminal_train_kl"]
+                        assert 0 <= matches <= size and math.isfinite(kl) and kl >= 0
+                        row[f"{name}_{region}_agreement"] = matches / size
+                        row[f"{name}_{region}_kl"] = kl
+                    for item in trace:
+                        row[f"{name}_validation_agreement_s{item['step']}"] = (
+                            item["agreement"] / 192
+                        )
+                        row[f"{name}_validation_kl_s{item['step']}"] = item["kl"]
+                    row[f"{name}_validation_agreement"] = trace[-1]["agreement"] / 192
+                    row[f"{name}_validation_kl"] = trace[-1]["kl"]
+                    row[f"{name}_trainable"] = fit["trainable_parameters"]
+                    row[f"{name}_deployed"] = arm["deployed_parameters"]
+                elif full_middle:
                     rates = {
                         "adapter_step24": 0.001,
                         "full_low_step24": 3e-5,
@@ -187,11 +222,15 @@ def verify(
                     row[f"{name}_deployed"] = arm["deployed_parameters"]
                 else:
                     assert fit["trainable_parameters"] == 393216
-                assert [x["step"] for x in trace] == list(range(0, 25, 3))
+                terminal = 72 if exposure else 24
+                interval = 6 if exposure else 3
+                assert [x["step"] for x in trace] == list(
+                    range(0, terminal + 1, interval)
+                )
                 eligible = [x for x in trace if x["kl"] <= trace[0]["kl"]]
                 chosen = (
-                    24
-                    if name.endswith("_step24")
+                    terminal
+                    if name.endswith(f"_step{terminal}")
                     else max(
                         eligible, key=lambda r: (r["agreement"], -r["kl"], -r["step"])
                     )["step"]
@@ -255,7 +294,29 @@ def verify(
                 row["distributed_step24_full_window_agreement"]
                 - row["directional_step24_full_window_agreement"]
             )
-        if full_middle:
+        if exposure:
+            for metric in (
+                "agreement",
+                "full_window_agreement",
+                "last_token_agreement",
+                "accuracy",
+                "top100",
+                "kl",
+                "nll",
+                "call5_nmse",
+                "wiki_prefix",
+                "hand_prefix",
+                "common_agreement",
+                "extra_agreement",
+                "common_kl",
+                "extra_kl",
+                "validation_agreement",
+                "validation_kl",
+            ):
+                row[f"diverse_minus_repeat_{metric}"] = (
+                    row[f"diverse_step72_{metric}"] - row[f"repeat_step72_{metric}"]
+                )
+        elif full_middle:
             for arm, comparator in (
                 ("full_low", "adapter"),
                 ("full_high", "adapter"),
@@ -353,6 +414,24 @@ def verify(
         rows.append(row)
     write_summary(root, "paired", rows)
     return rows
+
+
+def audit_exposure(rec, objectives):
+    assert len(set(rec["windows"]["train"])) == 144
+    schedules = rec["exposure_schedules"]
+    assert set(schedules) == {"repeat", "diverse"}
+    for schedule in schedules.values():
+        assert len(schedule) == 72 and all(len(batch) == 2 for batch in schedule)
+        assert schedule[:24] == rec["schedule"]
+    for start in (0, 24, 48):
+        assert sorted(
+            i for batch in schedules["repeat"][start : start + 24] for i in batch
+        ) == list(range(48))
+    assert sorted(i for batch in schedules["diverse"] for i in batch) == list(
+        range(144)
+    )
+    traces = [rec["results"][name]["fit"]["validation"] for name in objectives]
+    assert traces[0][:5] == traces[1][:5]
 
 
 def audit_projection(rec, row, multiple_rivals=False):
@@ -497,6 +576,31 @@ def plot_capacity(root, rows):
     plt.close(fig)
 
 
+def plot_exposure(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.5), layout="constrained")
+    steps = tuple(range(0, 73, 6))
+    for arm, label in (("repeat", "48 windows"), ("diverse", "144 windows")):
+        for ax, metric, scale, ylabel in (
+            (axes[0], "agreement", 100, "Validation teacher Top-1 (%)"),
+            (axes[1], "kl", 1, "Validation teacher KL (nats/token)"),
+        ):
+            curve = [
+                scale
+                * mean(row[f"{arm}_step72_validation_{metric}_s{step}"] for row in rows)
+                for step in steps
+            ]
+            ax.plot(steps, curve, "o-", label=label)
+            ax.set(xlabel="Optimizer update", ylabel=ylabel)
+    for ax in axes:
+        ax.axvline(24, color="gray", linestyle=":", linewidth=1)
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].legend(frameon=False)
+    fig.savefig(root / "exposure-validation.png", dpi=160)
+    plt.close(fig)
+
+
 def plot(
     root,
     rows,
@@ -506,6 +610,7 @@ def plot(
     coverage=False,
     multiple_rivals=False,
     full_middle=False,
+    exposure=False,
 ):
     suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
@@ -539,7 +644,14 @@ def plot(
             ("single_rival_step24", "One rival"),
             ("multi_rival_step24", "Four rivals"),
         ]
-    if full_middle:
+    if exposure:
+        plot_exposure(root, rows)
+        series = [
+            ("baseline", "Frozen"),
+            ("repeat_step72", "48 windows"),
+            ("diverse_step72", "144 windows"),
+        ]
+    elif full_middle:
         plot_capacity(root, rows)
         series = [
             ("baseline", "Frozen"),
@@ -586,7 +698,10 @@ if __name__ == "__main__":
     parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--multiple-rivals", action="store_true")
     parser.add_argument("--full-middle", action="store_true")
+    parser.add_argument("--exposure", action="store_true")
     args = parser.parse_args()
+    if args.exposure:
+        args.full_middle = True
     if args.full_middle and (
         not args.fixed_step
         or any(
@@ -617,6 +732,7 @@ if __name__ == "__main__":
         args.coverage,
         args.multiple_rivals,
         args.full_middle,
+        args.exposure,
     )
     plot(
         args.root,
@@ -627,4 +743,5 @@ if __name__ == "__main__":
         args.coverage,
         args.multiple_rivals,
         args.full_middle,
+        args.exposure,
     )
