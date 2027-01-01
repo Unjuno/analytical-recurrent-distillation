@@ -13,3 +13,14 @@ done
 ```
 
 Add `--weights runs/gpt2-asymmetric/1701-early4.pt` for the seed-1701 reload audit. The model and corpus are pinned in [the local distillation protocol](PHASE7_GPT2_DISTILL.md). The matched control is [the 48-update student](PHASE7_GPT2_BUDGET.md). The fixed-weight motivation is in [the span restoration diagnostic](PHASE7_GPT2_SPLICE.md).
+
+Recompute the paired summary and seeded reload check with:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_asymmetric \
+  evidence/p7-gpt2-asymmetric evidence/p7-gpt2-budget --reload \
+  runs/gpt2-source runs/wikitext2 runs/gpt2-budget/1701-anchor6-48.pt \
+  runs/gpt2-asymmetric/1701-early4.pt
+```
+
+The reload audit rebuilds training, validation and original test windows from the pinned corpus, checks their token hashes, verifies the teacher's frozen endpoint weights in both checkpoints, and reproduces original test Top-1 IDs. Each of five alternate sets has 24 windows, excluding exact duplicates of any original test window or other alternate window. This is not a second set of training seeds. Resource timing is not repeated because only the trained weights and teacher-span assignments differ.
