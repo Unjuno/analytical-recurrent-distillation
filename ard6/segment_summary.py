@@ -49,6 +49,14 @@ def summarize(root):
             "translation_step",
             "translation_mean_init_step",
         )
+    ranking = (root / "digits-1301.json").exists()
+    if ranking:
+        seeds = range(1301, 1306)
+        methods = (
+            "translation_mean_init_step",
+            "translation_match_step",
+            "translation_hinge_step",
+        )
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
@@ -86,7 +94,14 @@ def summarize(root):
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
     comparisons = (
         [(m, methods[0]) for m in methods[1:]]
-        if local or hybrid or trajectory or anneal or fitted or freeze or step_bias
+        if local
+        or hybrid
+        or trajectory
+        or anneal
+        or fitted
+        or freeze
+        or step_bias
+        or ranking
         else [(methods[-1], b) for b in methods[:2]]
     )
     if freeze or step_bias:

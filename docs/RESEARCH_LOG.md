@@ -83,3 +83,7 @@ Replicated average initialization and crossed it with frozen teacher endpoints. 
 ## Phase 6l
 
 Crossed initialization with step-specific bias in a shared recurrent matrix. Average initialization plus individualized biases averaged 99.29% fidelity and passed all batches for four of five seeds. The causal effect of bias alone was uncertain. [Protocol and results](PHASE6L.md).
+
+## Phase 6m
+
+Added top-two margin matching and hinge objectives under matched training. Both averaged slightly lower agreement than the replication control. The control's 13 disagreements were all against the teacher runner-up. No condition passed every seed. [Protocol and results](PHASE6M.md).
