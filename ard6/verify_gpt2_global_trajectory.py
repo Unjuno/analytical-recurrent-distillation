@@ -36,11 +36,11 @@ def verify(root, previous, fixed=False, latest=False, additional_previous=()):
         assert [len(parts[n]) for n in ("train", "validation", "test")] == [48, 12, 24]
         assert not any(set(a) & set(b) for a, b in combinations(parts.values(), 2))
         tests = set(parts["test"])
-        row = dict(
-            seed=seed,
-            prior_test_overlap=len(tests & earlier),
-            within_study_overlap=len(tests & seen),
-        )
+        row = {
+            "seed": seed,
+            "prior_test_overlap": len(tests & earlier),
+            "within_study_overlap": len(tests & seen),
+        }
         seen.update(tests)
         arms = rec["results"]
         names = {"baseline", "output", "trajectory"}

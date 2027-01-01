@@ -17,7 +17,6 @@ from .gpt2_pilot import PROMPTS, anchored_six_boundaries
 from .gpt2_state_probes import compare
 from .gpt2_update_placement import fit_budgets, generate_cases, restore
 
-
 STUDENT_BOUNDARIES = (2, 3, 4, 5)
 TEACHER_BOUNDARIES = anchored_six_boundaries(5)[1:]
 
@@ -65,10 +64,10 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
     scales = [layer.square().mean().clamp_min(1e-8) for layer in train_aligned]
     rng = t.Generator().manual_seed(seed)
     schedule = list(t.randperm(48, generator=rng).split(2))
-    groups = dict(
-        wiki=[data["test"][:, :8]],
-        hand=[tok(g[0], return_tensors="pt").input_ids for g in PROMPTS],
-    )
+    groups = {
+        "wiki": [data["test"][:, :8]],
+        "hand": [tok(g[0], return_tensors="pt").input_ids for g in PROMPTS],
+    }
     actual = data["test"][:, 1:].flatten()
     expected = {
         k: [generate(teacher, p)["tokens"] for p in prompts]
@@ -100,14 +99,15 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
             return result
 
     base = load_student(source, weights).requires_grad_(False)
-    results = dict(baseline=evaluate(base))
+    results = {"baseline": evaluate(base)}
     results["baseline"]["fit"] = None
     del base
     objectives = {"output": (), "trajectory": tuple(range(len(scales)))}
     if latest_boundary:
         objectives["latest"] = (len(scales) - 1,)
         assert fixed_step
-    for arm, supervised in objectives.items():
+
+    def fit_arm(arm, supervised):
         model = load_student(source, weights).requires_grad_(False)
         blocks = model.transformer.h
         t.manual_seed(seed + 5000)
@@ -178,20 +178,23 @@ def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary
                         }
                     evaluated[step] = evaluate(folded)
             results[name] = dict(evaluated[step], fit=dict(report, selected=step))
+
+    for arm, supervised in objectives.items():
+        fit_arm(arm, supervised)
     with weights.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
-    rec = dict(
-        seed=seed,
-        checkpoint=digest,
-        windows=hashes,
-        schedule=[x.tolist() for x in schedule],
-        boundaries=list(zip(STUDENT_BOUNDARIES, TEACHER_BOUNDARIES, strict=True)),
-        scales=[float(s) for s in scales],
-        teacher=test_ref.argmax(-1).flatten().tolist(),
-        actual=actual.tolist(),
-        expected=expected,
-        results=results,
-    )
+    rec = {
+        "seed": seed,
+        "checkpoint": digest,
+        "windows": hashes,
+        "schedule": [x.tolist() for x in schedule],
+        "boundaries": list(zip(STUDENT_BOUNDARIES, TEACHER_BOUNDARIES, strict=True)),
+        "scales": [float(s) for s in scales],
+        "teacher": test_ref.argmax(-1).flatten().tolist(),
+        "actual": actual.tolist(),
+        "expected": expected,
+        "results": results,
+    }
     if latest_boundary:
         rec["supervision"] = {
             arm: [STUDENT_BOUNDARIES[i] for i in indices]
