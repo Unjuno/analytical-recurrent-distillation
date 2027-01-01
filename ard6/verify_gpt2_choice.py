@@ -82,19 +82,19 @@ def verify_checkpoint(root, source, corpus, weights):
     import torch as t
     from transformers import AutoTokenizer, GPT2LMHeadModel
     from .gpt2_distill import windows
-    from .gpt2_pilot import six_stage
+    from .gpt2_pilot import paired_stage
 
     t.set_num_threads(1)
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = GPT2LMHeadModel.from_pretrained(
         source, local_files_only=True, attn_implementation="eager"
     ).eval()
-    student = six_stage(teacher, True)
+    trial = json.loads((root / "1701.json").read_text())
+    student = paired_stage(teacher, True, trial.get("calls", 6))
     student.load_state_dict(t.load(weights, weights_only=True))
     test = windows(corpus, tokenizer, "test", 21701, 24)
     with t.inference_mode():
         tokens = student(test[:, :-1], use_cache=False).logits.argmax(-1).tolist()
-    trial = json.loads((root / "1701.json").read_text())
     np.testing.assert_array_equal(tokens, trial["trained"]["token_top1"])
 
 

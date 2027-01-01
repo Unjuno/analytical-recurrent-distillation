@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .verify_gpt2_choice import verify_checkpoint
+
 
 def verify(root, previous):
     rows = []
@@ -51,5 +53,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("previous", type=Path)
+    parser.add_argument(
+        "--checkpoint-audit", nargs=3, type=Path, metavar=("MODEL", "CORPUS", "WEIGHTS")
+    )
     args = parser.parse_args()
     verify(args.root, args.previous)
+    if args.checkpoint_audit:
+        verify_checkpoint(args.root, *args.checkpoint_audit)
