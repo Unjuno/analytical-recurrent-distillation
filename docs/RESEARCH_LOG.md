@@ -215,3 +215,7 @@ At identical correction counts, the learned mask averaged 22.55% teacher Top-1 v
 ## GPT-2 direct output residual supervision
 
 With the same affine shape and 12 updates from a common ridge initialization, output supervision averaged 26.09% teacher Top-1 versus 25.83% for hidden supervision and 26.09% for the ridge initialization. Validation KL favored the unchanged ridge in all five output runs. The Top-1 selection picked two updates at step 12, each for a one-position validation gain with worse KL. The next experiment will test a smaller update and a validation KL guard to distinguish unstable output updates from an objective-level limit. The initial inference-tensor autograd failures were preserved and the corrected five retries completed. [Protocol and results](PHASE7_GPT2_OUTPUT_READOUT.md).
+
+## GPT-2 smaller output updates and KL selection
+
+Reducing the learning rate tenfold lowered held-out teacher KL in every split relative to the standard update and ridge control, and improved Top-100 inclusion by 2.14 pp over ridge. It did not establish a teacher Top-1 gain or a consistent greedy generation gain. The validation KL guard did not change any selection. The next controlled test will combine the stable update with a teacher-winner ranking term to test whether improvements in candidate coverage can translate to Top-1 without losing the distribution fit. [Protocol and results](PHASE7_GPT2_STABLE_READOUT.md).
