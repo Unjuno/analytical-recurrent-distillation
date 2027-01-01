@@ -191,3 +191,7 @@ The call-3 probe put 13.06% of the frozen student's missing teacher candidates i
 ## GPT-2 skip-connected residual readouts
 
 Call-3 and final-state residual readouts both improved teacher-forced Top-1 and net Top-100 coverage over the frozen six-call checkpoint. The equal-capacity comparison gave no clear Top-1 advantage to the intermediate source. Greedy prefix regressed in every fit even though cached/full Top-1 remained consistent. The next controlled experiment will test a gain selection rule with a greedy-prefix constraint on independent validation prompts, then measure its effect on held-out trajectories and teacher-forced fidelity. [Protocol and results](PHASE7_GPT2_RESIDUAL_READOUT.md).
+
+## GPT-2 greedy generation constraint on gain selection
+
+Adding a validation constraint on mean greedy-prefix fidelity changed gain selection in only one of five splits. The alternative gain passed validation but lost six matching tokens on that split's 24 test prompts. Across all split sets, the mean prefix was 0.333 tokens for gated selection versus 0.383 for corpus-only selection and 0.242 for the frozen baseline. The next test will compare prompt families and starting-context lengths under the same fitted variants to distinguish selection instability from sensitivity to the evaluation histories. [Protocol and results](PHASE7_GPT2_GENERATION_GATE.md).
