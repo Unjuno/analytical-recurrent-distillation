@@ -3,6 +3,7 @@
 import argparse
 import copy
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -35,7 +36,10 @@ def benchmark(source, destination, shared_weights=None, length=16, repeats=7):
         "untied6": six_stage(teacher, False),
         "shared6": six_stage(teacher, True),
     }
+    weights_digest = None
     if shared_weights is not None:
+        with shared_weights.open("rb") as source_file:
+            weights_digest = hashlib.file_digest(source_file, "sha256").hexdigest()
         del models["untied6"]
         models["shared6"].load_state_dict(t.load(shared_weights, weights_only=True))
     payloads = {}
@@ -140,6 +144,7 @@ def benchmark(source, destination, shared_weights=None, length=16, repeats=7):
                 checkpoint_revision=(source / "revision.txt").read_text().strip(),
                 trained=shared_weights is not None,
                 shared_checkpoint=shared_weights.name if shared_weights else None,
+                shared_sha256=weights_digest,
             ),
             indent=2,
         )
