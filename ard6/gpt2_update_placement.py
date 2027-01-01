@@ -21,7 +21,14 @@ from .gpt2_state_probes import compare
 
 
 def fit_budgets(
-    predict, parameters, train_ref, val_ref, schedule, budgets, on_step=None
+    predict,
+    parameters,
+    train_ref,
+    val_ref,
+    schedule,
+    budgets,
+    on_step=None,
+    loss_weights=None,
 ):
     opt = t.optim.AdamW(parameters, lr=0.001, weight_decay=0.0)
     probabilities = val_ref.softmax(-1)
@@ -59,8 +66,15 @@ def fit_budgets(
             ix = schedule[step]
             logits = predict("train", ix).flatten(0, 1)
             target = train_ref[ix].flatten(0, 1)
-            loss = F.cross_entropy(logits, target.softmax(-1))
-            loss += 0.25 * winner_hinge(logits, target.argmax(-1))
+            weights = loss_weights(step, ix) if loss_weights is not None else None
+            if weights is None:
+                loss = F.cross_entropy(logits, target.softmax(-1))
+                loss += 0.25 * winner_hinge(logits, target.argmax(-1))
+            else:
+                ce = F.cross_entropy(logits, target.softmax(-1), reduction="none")
+                hinge = winner_hinge(logits, target.argmax(-1), per_token=True)
+                weights = weights.flatten()
+                loss = ((ce + 0.25 * hinge) * weights).sum() / weights.sum()
             opt.zero_grad()
             loss.backward()
             opt.step()

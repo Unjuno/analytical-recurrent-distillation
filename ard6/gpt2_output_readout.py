@@ -15,13 +15,14 @@ from .gpt2_residual_readout import attach
 from .gpt2_state_probes import collect, compare, probe
 
 
-def winner_hinge(logits, teacher_ids):
+def winner_hinge(logits, teacher_ids, *, per_token=False):
     """Unit margin between the teacher winner and its strongest competitor."""
     leading = logits.topk(2, dim=-1)
     is_winner = leading.indices[:, 0] == teacher_ids
     rival = t.where(is_winner, leading.values[:, 1], leading.values[:, 0])
     winner = logits.gather(-1, teacher_ids[:, None]).squeeze(-1)
-    return F.relu(1.0 + rival - winner).mean()
+    penalties = F.relu(1.0 + rival - winner)
+    return penalties if per_token else penalties.mean()
 
 
 def fit_trajectory(train, target, val, val_target, head, initial, objective, seed, lr):

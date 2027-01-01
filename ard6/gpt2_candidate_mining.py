@@ -32,7 +32,15 @@ def mine(model, teacher, tokens, candidates):
     return candidates[order[:24]], misses
 
 
-def run(source, corpus, weights, output, seed):
+def focus_features(teacher_logits, student_logits):
+    leaders = teacher_logits.topk(2, dim=-1)
+    margin = leaders.values[..., 0] - leaders.values[..., 1]
+    chosen = student_logits.gather(-1, leaders.indices[..., :1])
+    rank = 1 + (student_logits > chosen).sum(-1)
+    return margin, rank
+
+
+def run(source, corpus, weights, output, seed, token_weighting=False):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -86,7 +94,7 @@ def run(source, corpus, weights, output, seed):
     del base
 
     results, selection, mining_seconds = dict(baseline=baseline), None, 0.0
-    for arm in ("uniform", "mined"):
+    for arm in ("uniform", "weighted" if token_weighting else "mined"):
         model = load_student(source, weights).requires_grad_(False)
         blocks = model.transformer.h
         t.manual_seed(seed + 5000)
@@ -103,9 +111,14 @@ def run(source, corpus, weights, output, seed):
             x = train if part == "train" else data["validation"]
             return model(x[index, :-1], use_cache=False).logits
 
+        focus = None
+
+        def loss_weights(step, ix):
+            return focus[ix - 24] if step >= 12 else None
+
         @t.no_grad()
         def prepare_suffix(step):
-            nonlocal selection, mining_seconds
+            nonlocal selection, mining_seconds, focus
             if step != 12:
                 return
             start = perf_counter()
@@ -118,12 +131,32 @@ def run(source, corpus, weights, output, seed):
                 labels[lo : lo + 4] = teacher(
                     train[lo : lo + 4, :-1], use_cache=False
                 ).logits
-            if arm == "mined":
+            if arm == "weighted":
+                blocks = []
+                for lo in range(24, 48, 4):
+                    student_logits = predict("train", slice(lo, lo + 4))
+                    blocks.append(focus_features(labels[lo : lo + 4], student_logits))
+                margin = t.cat([a for a, _ in blocks])
+                rank = t.cat([b for _, b in blocks])
+                focus = 1.0 + 2.0 * ((margin >= 1.0) & (rank > 100))
+                selection = dict(
+                    teacher_margin=margin.tolist(),
+                    student_rank=rank.tolist(),
+                    token_weights=focus.tolist(),
+                )
+            if arm in ("mined", "weighted"):
                 mining_seconds = perf_counter() - start
 
         schedule = list(t.arange(48).split(2))
         report, values = fit_budgets(
-            predict, params, labels, val_ref, schedule, (24,), on_step=prepare_suffix
+            predict,
+            params,
+            labels,
+            val_ref,
+            schedule,
+            (24,),
+            on_step=prepare_suffix,
+            loss_weights=loss_weights if arm == "weighted" else None,
         )[24]
         report["draws"] = indices.reshape(-1, 2).tolist()
         restore(params, values)
@@ -168,9 +201,17 @@ if __name__ == "__main__":
     for name in ("source", "corpus", "weights", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
+    parser.add_argument("--token-weighting", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed)
+    run(
+        args.source,
+        args.corpus,
+        args.weights,
+        args.output,
+        args.seed,
+        args.token_weighting,
+    )
