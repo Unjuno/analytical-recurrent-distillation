@@ -19,3 +19,8 @@ for seed in 3801 3802 3803 3804 3805; do
 done
 python -m ard6.verify_gpt2_suffix_sensitivity runs/gpt2-suffix-sensitivity-new evidence
 ```
+
+## Error check
+
+By construction the equal-norm control has zero first-order effect on this fixed pair, and the gradient component has first-order effect (a|
+abla m(h_s)|_2). That identity alone gives no evidence about finite perturbations or vocabulary-wide ranks. The primary outcome evaluates the exact nonlinear suffix. The pair depends on the original teacher and student outputs, so recovery rates are specific to these Oracle directions. They cannot be read as attainable rates for a learned correction.
