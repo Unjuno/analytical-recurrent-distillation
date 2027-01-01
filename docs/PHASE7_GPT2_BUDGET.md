@@ -31,3 +31,14 @@ Agreement improved in all five matched seeds. The mean paired effect was +6.30 p
 ![Five validation trajectories](../evidence/p7-gpt2-budget/validation.png)
 
 [Raw runs and paired intervals](../evidence/p7-gpt2-budget).
+
+## Four-token cache appends
+
+At all three context lengths, both student checkpoints and the teacher reproduced the full-prefix logits exactly for all 48 appended positions per model. At a prefix of 128 plus four appended positions and batch four, cache tensors occupied 38,928,384 bytes for the teacher and 19,464,192 for either student. Each student retained six distinct key and value storage slots. The longest greedy teacher match of the extended student was two tokens. Cache correctness therefore coexists with substantial behavioral divergence.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.check_gpt2_chunks \
+  runs/gpt2-source runs/wikitext2 runs/gpt2-budget/1701-anchor6-48.pt \
+  runs/gpt2-budget-new/cache-append-48.json
+python -m ard6.verify_gpt2_budget evidence/p7-gpt2-budget evidence/p7-gpt2-anchor6
+```

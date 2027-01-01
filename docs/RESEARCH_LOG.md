@@ -127,3 +127,7 @@ Preserving the teacher's first and last blocks increased mean teacher Top-1 from
 ## GPT-2 frozen endpoints at six calls
 
 Transferred the frozen endpoint design to a six-call budget. Mean agreement reached 17.50% versus 11.51% for averaged six calls and 21.72% for anchored eight calls. NLL and KL improved in all paired six-call comparisons, but free generation still diverged immediately or after one token. The trained six-call endpoint model halved KV bytes and ran faster than the teacher on the measured fixed-context CPU workload. [Results and constraints](PHASE7_GPT2_ANCHOR6.md).
+
+## GPT-2 fixed-data update budget and chunked KV checks
+
+Extending the anchored six-call model to 48 global updates raised mean teacher Top-1 from 17.50% to 23.80% on the same five splits, with identical validation trajectories through update 12. Free generation remains well below the teacher. Actual trained weights passed four-token cache append against full logits after prefixes of 16, 64 and 128, retaining the twofold KV reduction. [Protocol and outcomes](PHASE7_GPT2_BUDGET.md).
