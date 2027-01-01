@@ -17,3 +17,16 @@ The teacher averaged 99.98% test accuracy. Both students made identical Top-1 de
 This deliberately accessible retrieval task permits the attention front end to solve much of the problem, and a simpler out-of-scope model could potentially match it. The result tests successful transfer on this specific synthetic setup. It does not establish a result on interleaved attention/FFNs or a language model. No latency, peak memory or KV behavior was tested. The next evaluation needs end-to-end resource measurement and a harder or interleaved contextual benchmark before claims about attention compression.
 
 Verify with `python -m ard6.verify_ffn evidence/p7-ffn`. [Raw logits, metrics and validation histories](../evidence/p7-ffn).
+
+## End-to-end CPU measurement protocol
+
+Recreate the same checkpoints and require the restored test logits to match the pilot. Compare each model at batch sizes 1, 8, 32 and 128, with sequence length six and single-threaded CPU inference. Warm up each model ten times. For each of 61 rounds, rotate execution order and record the mean time over eight invocations. The comparison uses seed-level medians. Model tensors, serialized bytes and dispatch-observed temporary tensor storage are counted. The peak estimate excludes opaque backend workspace, allocator overhead and input storage. Backend native attention may obscure intermediate allocations. Report mean, median, range and descriptive 95% intervals across the five seeds.
+
+Affine depth counts QKV as a parallel projection, one attention output projection, two projections per FFN and the classification readout. Product depth additionally counts query-key scores and attention-value multiplication. Both exclude pointwise functions, normalization and softmax. The teacher therefore has 19 affine stages and 21 product stages, while the students have 9 and 11. These are graph-level counts. Measured inference includes the full implementation.
+
+```bash
+for seed in 1501 1502 1503 1504 1505; do
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.transformer_ffn runs/ffn-fit "$seed" --checkpoints runs/ffn-checkpoints
+done
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_ffn runs/ffn-checkpoints evidence/p7-ffn runs/ffn-bench
+```
