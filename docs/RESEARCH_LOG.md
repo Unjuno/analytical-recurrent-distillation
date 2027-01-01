@@ -155,3 +155,7 @@ Reallocated the middle calls from 2+2 to 3+1 while retaining both anchors and th
 ## GPT-2 training adapter rank
 
 At fixed six-call deployment shape and 48 steps, rank-64 adapters did not improve mean held-out agreement over rank 16. For the reloaded seed-1701 model the rank-64 result was better on original and alternate inputs, but the training-seed comparison was variable. Its folded matrix changes remained highly concentrated, with almost all energy in the first few singular directions. [Protocol and results](PHASE7_GPT2_ADAPTER_RANK.md).
+
+## GPT-2 folded update spectral ablation
+
+Truncated actual folded updates from the rank-16 and rank-64 seed-1701 checkpoints. One direction retains about 89–93% of matrix energy but loses nearly all teacher-agreement improvement. Two directions recover aggregate agreement while changing many individual decisions. Eight directions recover more than 98% of the original decisions on held-out windows. No deployment compression or generation-fidelity claim follows. [Protocol and results](PHASE7_GPT2_SPECTRAL_ABLATION.md).
