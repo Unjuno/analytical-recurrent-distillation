@@ -71,3 +71,7 @@ Paired final-state and three-point trajectory supervision against output-only di
 ## Phase 6i
 
 Replicated trajectory matching on five fresh Digits splits and tested linear loss decay. Constant matching did not reproduce the four passing splits from Phase 6h. Decay passed three. [Protocol and results](PHASE6I.md).
+
+## Phase 6j
+
+Compared recurrent initialization by random weights, arithmetic teacher-block averaging and fitting teacher trajectories. Ridge improved initial validation fidelity most but did not improve final test agreement over random initialization. Teacher-block averaging passed four of five splits. [Protocol and data](PHASE6J.md).
