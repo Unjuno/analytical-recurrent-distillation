@@ -75,3 +75,7 @@ Replicated trajectory matching on five fresh Digits splits and tested linear los
 ## Phase 6j
 
 Compared recurrent initialization by random weights, arithmetic teacher-block averaging and fitting teacher trajectories. Ridge improved initial validation fidelity most but did not improve final test agreement over random initialization. Teacher-block averaging passed four of five splits. [Protocol and data](PHASE6J.md).
+
+## Phase 6k
+
+Replicated average initialization and crossed it with frozen teacher endpoints. All four arms passed two of five seeds across all batch sizes. Verified the frozen maps exactly in the saved checkpoints. [Protocol and results](PHASE6K.md).
