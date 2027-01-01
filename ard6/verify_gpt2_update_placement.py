@@ -129,6 +129,32 @@ def verify(root, prior, split=False):
                 )
         rows.append(row)
     write_summary(root, "paired", rows)
+    return rows
+
+
+def plot_split(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
+    for axis, (metric, label) in zip(
+        axes,
+        (("agreement", "Teacher Top-1 (%)"), ("top100", "Teacher in Top-100 (%)")),
+        strict=True,
+    ):
+        for row in rows:
+            values = [
+                100 * row[f"{arm}_{metric}"]
+                for arm in ("baseline", "readout", "middle", "split")
+            ]
+            axis.plot(range(4), values, "o-", alpha=0.7)
+        axis.set(
+            xticks=range(4),
+            xticklabels=["Frozen", "Readout", "Middle", "Split"],
+            ylabel=label,
+        )
+        axis.grid(axis="y", alpha=0.25)
+    fig.savefig(root / "paired-placement.png", dpi=160)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -137,4 +163,6 @@ if __name__ == "__main__":
     parser.add_argument("prior", type=Path)
     parser.add_argument("--split", action="store_true")
     args = parser.parse_args()
-    verify(args.root, args.prior, args.split)
+    rows = verify(args.root, args.prior, args.split)
+    if args.split:
+        plot_split(args.root, rows)
