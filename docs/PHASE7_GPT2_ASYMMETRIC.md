@@ -35,3 +35,9 @@ The reload audit rebuilds training, validation and original test windows from th
 Agreement improved for all five matched seeds, by a mean of 0.99 pp (descriptive paired 95% interval +0.29 to +1.69). The paired NLL and KL intervals crossed zero. Greedy prefix length reached at most two tokens in either arm, and its paired change interval crossed zero. All 200 measured cache/full Top-1 comparisons matched internally in both configurations. The new allocation has exactly the same 67,736,832 parameters, six calls and per-stage cache format. It modestly improved this teacher-forced decision metric under the fixed budget. It did not preserve free generation.
 
 [Per-seed outputs and paired statistics](../evidence/p7-gpt2-asymmetric).
+
+## Reload and alternate holdouts
+
+Both saved seed-1701 models reproduced their original held-out Top-1 IDs after reload. The input hashes and teacher endpoint weights matched. On the five exact-disjoint alternate evaluation groups, agreement rose from 20.21% to 22.66%, with a paired +2.45 pp difference (descriptive interval +0.84 to +4.06). NLL decreased from 7.479 to 7.397. Teacher KL was nearly unchanged. Normalized final hidden-state MSE increased from 0.174 to 0.266 despite the favorable agreement change, reinforcing that coordinate error and next-token decisions should be tracked separately. These five alternate groups characterize one checkpoint pair and are not five independent fits.
+
+[Alternate input groups and reloaded weight hashes](../evidence/p7-gpt2-asymmetric).
