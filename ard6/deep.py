@@ -16,7 +16,7 @@ def forward(p, x, trace=False):
     return (logits, h, p["calls"]) if trace else logits
 
 
-def train(task, seed, boundary=False, wide=False):
+def train(task, seed, boundary=False, wide=False, bisect=False):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
     models = {}
@@ -27,6 +27,8 @@ def train(task, seed, boundary=False, wide=False):
         if boundary
         else ("teacher", "shallow", "labels", "distill", "mix")
     )
+    if bisect:
+        modes = ("teacher", "random_segment", "bisected_segment")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -69,6 +71,24 @@ def train(task, seed, boundary=False, wide=False):
                         else u.roll(1, 0)
                     )
                     u = t.cat([u, u.lerp(partner, alpha)])
+                segment = mode in ("random_segment", "bisected_segment")
+                if segment:
+                    low = u
+                    high = X[neighbors[idx]]
+                    origin = train_logits[idx].argmax(1)
+                    for _ in range(5):
+                        fraction = (
+                            0.5
+                            if mode == "bisected_segment"
+                            else t.rand((len(idx), 1), generator=mixgen)
+                        )
+                        mid = low.lerp(high, fraction)
+                        mid_logits = forward(models["teacher"], mid)
+                        if mode == "bisected_segment":
+                            same = (mid_logits.argmax(1) == origin)[:, None]
+                            low = t.where(same, mid, low)
+                            high = t.where(same, high, mid)
+                    u = t.cat([u, mid])
                 out = forward(p, u)
                 if teacher or mode == "labels":
                     loss = F.cross_entropy(out, Y[idx])
@@ -78,6 +98,8 @@ def train(task, seed, boundary=False, wide=False):
                         if mode in ("mix", "margin", "boundary", "boundary_margin")
                         else train_logits[idx]
                     )
+                    if segment:
+                        ref = t.cat([ref, mid_logits])
                     losses = 4 * F.cross_entropy(
                         out / 2, (ref / 2).softmax(1), reduction="none"
                     ) + 0.25 * F.cross_entropy(out, ref.argmax(1), reduction="none")
@@ -106,7 +128,7 @@ def train(task, seed, boundary=False, wide=False):
                     )
         if teacher:
             train_logits = forward(models[mode], X)
-            if boundary:
+            if boundary or bisect:
                 classes = train_logits.argmax(1)
                 distance = t.cdist(X, X).masked_fill(
                     classes[:, None] == classes[None, :], float("inf")
@@ -121,8 +143,12 @@ if __name__ == "__main__":
     root = Path(sys.argv[1])
     root.mkdir(parents=True, exist_ok=True)
     boundary = "--boundary" in sys.argv
-    for s in range(301, 306) if boundary else range(201, 206):
+    bisect = "--bisect" in sys.argv
+    seeds = (
+        range(401, 406) if bisect else range(301, 306) if boundary else range(201, 206)
+    )
+    for s in seeds:
         task = sys.argv[2]
         print(task, s, flush=True)
         with (root / f"{task}-{s}.pt").open("xb") as f:
-            t.save(train(task, s, boundary, "--wide" in sys.argv), f)
+            t.save(train(task, s, boundary, "--wide" in sys.argv, bisect), f)

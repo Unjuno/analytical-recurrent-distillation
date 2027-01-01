@@ -1,0 +1,5 @@
+# Phase 6d
+
+Compare distillation at a bisected teacher decision boundary and uniform points on the same nearest cross-class segments. Digits split seeds 401–405 are held out from earlier split selection. Both models use three calls to a 128-wide shared block, the same initialization, and five teacher evaluations per training segment per update. The uniform control trains on its fifth draw. Bisection keeps one endpoint with the source teacher class and one endpoint with a different class. Each visit uses the fifth midpoint for distillation. Multiple crossings are possible and the procedure gives no guarantee of locating the nearest boundary. Models also train on each segment's original source with cached logits. The teacher and gates follow Phase 6b.
+
+The hypothesis is that placing samples closer to the teacher's actual class transition improves test agreement under the same teacher evaluation budget. The alternative is that repeated sampling of a nearly fixed point reduces coverage and that pixel-space segments poorly approximate the test distribution. The comparison changes both placement and diversity.
