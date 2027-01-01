@@ -42,6 +42,7 @@ def reference(teacher, tokens):
 
 
 COVERAGE_POSITIONS = (3, 7, 11, 15)
+FULL_MIDDLE_RATES = {"adapter": 0.001, "full_low": 3e-5, "full_high": 1e-4}
 
 
 def projected_errors(error, directions):
@@ -155,6 +156,7 @@ def run(
     directional=False,
     coverage=False,
     multiple_rivals=False,
+    full_middle=False,
 ):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -213,7 +215,7 @@ def run(
                     scales,
                 )
             ]
-            if directional:
+            if directional or full_middle:
                 result["last_token_agreement"] = float(
                     (out.logits[:, -1].argmax(-1) == test_ref[:, -1].argmax(-1))
                     .float()
@@ -272,12 +274,24 @@ def run(
     if multiple_rivals:
         objectives = {"output": (), "single_rival": (3,), "multi_rival": (3,)}
 
+    if full_middle:
+        objectives = {arm: () for arm in FULL_MIDDLE_RATES}
+
+    def configure(model, full_weights):
+        blocks = model.transformer.h
+        if full_weights:
+            for index in (1, 3):
+                blocks[index].requires_grad_(True)
+            return []
+        return attach_adapters(blocks[1:3], True, rank=16) + attach_adapters(
+            blocks[3:5], True, rank=16
+        )
+
     def fit_arm(arm, supervised):
         model = load_student(source, weights).requires_grad_(False)
-        blocks = model.transformer.h
+        full_weights = full_middle and arm != "adapter"
         t.manual_seed(seed + 5000)
-        attach_adapters(blocks[1:3], True, rank=16)
-        attach_adapters(blocks[3:5], True, rank=16)
+        configure(model, full_weights)
         params = [p for p in model.parameters() if p.requires_grad]
         captured = None
 
@@ -348,14 +362,31 @@ def run(
             (24,),
             auxiliary_loss=auxiliary if supervised else None,
             on_step=audit if coverage else None,
+            learning_rate=FULL_MIDDLE_RATES[arm] if full_middle else 0.001,
         )[24]
         if coverage:
             audit(24)
+        if full_middle:
+            report["learning_rate"] = FULL_MIDDLE_RATES[arm]
+            with t.no_grad():
+                counts, divergences = [], []
+                for idx in t.arange(len(data["train"])).split(4):
+                    logp = predict("train", idx).log_softmax(-1)
+                    target = train_ref[idx]
+                    counts.append(int((logp.argmax(-1) == target.argmax(-1)).sum()))
+                    divergences.append(
+                        float(
+                            F.kl_div(logp, target.softmax(-1), reduction="batchmean")
+                            / logp.size(1)
+                        )
+                    )
+                report["terminal_train_matches"] = sum(counts)
+                report["terminal_train_kl"] = sum(divergences) / len(divergences)
         snapshots = [(arm, values, report["selected"])]
         if fixed_step:
             terminal = [p.detach().clone() for p in params]
             snapshots.append((f"{arm}_step24", terminal, 24))
-        if directional:
+        if directional or full_middle:
             snapshots = snapshots[-1:]
         evaluated = {}
         for name, selected_values, step in snapshots:
@@ -365,9 +396,7 @@ def run(
                     sample = predict("validation", slice(0, 2))
                     folded = load_student(source, weights).requires_grad_(False)
                     shared = folded.transformer.h
-                    factors = attach_adapters(
-                        shared[1:3], True, rank=16
-                    ) + attach_adapters(shared[3:5], True, rank=16)
+                    factors = configure(folded, full_weights)
                     restore(
                         [p for p in folded.parameters() if p.requires_grad],
                         selected_values,
@@ -384,6 +413,10 @@ def run(
                             id(p) for p in shared[i + 1].parameters()
                         }
                     evaluated[step] = evaluate(folded)
+                    if full_middle:
+                        evaluated[step]["deployed_parameters"] = sum(
+                            p.numel() for p in folded.parameters()
+                        )
             results[name] = dict(evaluated[step], fit=dict(report, selected=step))
 
     for arm, supervised in objectives.items():
@@ -426,7 +459,20 @@ if __name__ == "__main__":
     parser.add_argument("--directional", action="store_true")
     parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--multiple-rivals", action="store_true")
+    parser.add_argument("--full-middle", action="store_true")
     args = parser.parse_args()
+    if args.full_middle and (
+        not args.fixed_step
+        or any(
+            (
+                args.directional,
+                args.coverage,
+                args.latest_boundary,
+                args.multiple_rivals,
+            )
+        )
+    ):
+        parser.error("--full-middle requires --fixed-step alone")
     if args.multiple_rivals:
         args.coverage = True
     if args.coverage:
@@ -450,4 +496,5 @@ if __name__ == "__main__":
         args.directional,
         args.coverage,
         args.multiple_rivals,
+        args.full_middle,
     )

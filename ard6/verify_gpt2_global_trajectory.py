@@ -20,29 +20,34 @@ def verify(
     directional=False,
     coverage=False,
     multiple_rivals=False,
+    full_middle=False,
 ):
     earlier = {
         h
         for directory in (previous, *additional_previous)
         for p in directory.glob(
-            "3[456]*.json" if latest or directional else "3[45]*.json"
+            "3[456]*.json" if latest or directional or full_middle else "3[45]*.json"
         )
         for h in json.loads(p.read_text())["windows"]["test"]
     }
-    if directional:
+    if directional or full_middle:
         for directory in (previous, *additional_previous):
-            for path in directory.glob("3[789]*.json" if coverage else "3[78]*.json"):
+            for path in directory.glob(
+                "3[789]*.json" if coverage or full_middle else "3[78]*.json"
+            ):
                 prior = json.loads(path.read_text())
                 earlier.update(
                     prior["hashes"] if "hashes" in prior else prior["windows"]["test"]
                 )
-    if multiple_rivals:
+    if multiple_rivals or full_middle:
         for directory in (previous, *additional_previous):
-            for path in directory.glob("40*.json"):
+            for path in directory.glob("4[01]*.json" if full_middle else "40*.json"):
                 earlier.update(json.loads(path.read_text())["windows"]["test"])
     rows, seen, digest = [], set(), None
     start = (
-        4101
+        4201
+        if full_middle
+        else 4101
         if multiple_rivals
         else 4001
         if coverage
@@ -76,7 +81,9 @@ def verify(
             "within_study_overlap": len(tests & seen),
         }
         window_indices = [
-            index for index, window in enumerate(parts["test"]) if window not in seen
+            index
+            for index, window in enumerate(parts["test"])
+            if window not in seen and (not full_middle or window not in earlier)
         ]
         seen.update(tests)
         arms = rec["results"]
@@ -91,7 +98,12 @@ def verify(
             }
             assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
             names.add("latest")
-        if coverage:
+        if full_middle:
+            objectives = ["adapter_step24", "full_low_step24", "full_high_step24"]
+            names = {"baseline", *objectives}
+            row["unique_test_windows"] = len(window_indices)
+            assert len({arms[name]["deployed_parameters"] for name in objectives}) == 1
+        elif coverage:
             objectives = ["directional_step24", "distributed_step24"]
             if multiple_rivals:
                 objectives = [
@@ -138,10 +150,10 @@ def verify(
                 for index in window_indices
                 for position in range(16)
             ]
-            if coverage
+            if coverage or full_middle
             else range(384)
         )
-        if coverage:
+        if coverage or full_middle:
             row["teacher_accuracy"] = mean(
                 labels[i] == actual[i] for i in scored_positions
             )
@@ -152,7 +164,29 @@ def verify(
             if name != "baseline":
                 fit = arm["fit"]
                 trace = fit["validation"]
-                assert fit["trainable_parameters"] == 393216
+                if full_middle:
+                    rates = {
+                        "adapter_step24": 0.001,
+                        "full_low_step24": 3e-5,
+                        "full_high_step24": 1e-4,
+                    }
+                    assert fit["learning_rate"] == rates[name]
+                    assert fit["trainable_parameters"] == (
+                        393216 if name.startswith("adapter") else 14175744
+                    )
+                    assert 0 <= fit["terminal_train_matches"] <= 768
+                    assert (
+                        math.isfinite(fit["terminal_train_kl"])
+                        and fit["terminal_train_kl"] >= 0
+                    )
+                    row[f"{name}_train_agreement"] = fit["terminal_train_matches"] / 768
+                    row[f"{name}_train_kl"] = fit["terminal_train_kl"]
+                    row[f"{name}_validation_agreement"] = trace[-1]["agreement"] / 192
+                    row[f"{name}_validation_kl"] = trace[-1]["kl"]
+                    row[f"{name}_trainable"] = fit["trainable_parameters"]
+                    row[f"{name}_deployed"] = arm["deployed_parameters"]
+                else:
+                    assert fit["trainable_parameters"] == 393216
                 assert [x["step"] for x in trace] == list(range(0, 25, 3))
                 eligible = [x for x in trace if x["kl"] <= trace[0]["kl"]]
                 chosen = (
@@ -173,14 +207,14 @@ def verify(
             row[f"{name}_agreement"] = mean(
                 arm["ids"][i] == labels[i] for i in scored_positions
             )
-            if directional:
+            if directional or full_middle:
                 last = mean(
                     a == b
                     for a, b in zip(arm["ids"][15::16], labels[15::16], strict=True)
                 )
                 assert math.isclose(last, arm["last_token_agreement"], abs_tol=1e-7)
                 row[f"{name}_last_token_agreement"] = last
-            if coverage:
+            if coverage or full_middle:
                 row[f"{name}_full_window_agreement"] = mean(
                     a == b for a, b in zip(arm["ids"], labels, strict=True)
                 )
@@ -221,7 +255,33 @@ def verify(
                 row["distributed_step24_full_window_agreement"]
                 - row["directional_step24_full_window_agreement"]
             )
-        if directional:
+        if full_middle:
+            for arm, comparator in (
+                ("full_low", "adapter"),
+                ("full_high", "adapter"),
+                ("full_high", "full_low"),
+            ):
+                for metric in (
+                    "agreement",
+                    "full_window_agreement",
+                    "last_token_agreement",
+                    "accuracy",
+                    "top100",
+                    "kl",
+                    "nll",
+                    "call5_nmse",
+                    "wiki_prefix",
+                    "hand_prefix",
+                    "train_agreement",
+                    "train_kl",
+                    "validation_agreement",
+                    "validation_kl",
+                ):
+                    row[f"{arm}_minus_{comparator}_{metric}"] = (
+                        row[f"{arm}_step24_{metric}"]
+                        - row[f"{comparator}_step24_{metric}"]
+                    )
+        elif directional:
             for metric in (
                 "agreement",
                 "last_token_agreement",
@@ -403,6 +463,40 @@ def plot_projection(root, rows, multiple_rivals=False):
     plt.close(fig)
 
 
+def plot_capacity(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(
+        1, 3, figsize=(9.5, 3.5), layout="constrained", sharey=True
+    )
+    labels = ("Train", "Validation", "Test")
+    for ax, name, title in zip(
+        axes,
+        ("adapter", "full_low", "full_high"),
+        ("Rank 16", "Full, 0.00003", "Full, 0.0001"),
+        strict=True,
+    ):
+        for row in rows:
+            ax.plot(
+                labels,
+                [
+                    100 * row[f"{name}_step24_{metric}"]
+                    for metric in (
+                        "train_agreement",
+                        "validation_agreement",
+                        "agreement",
+                    )
+                ],
+                "o-",
+                alpha=0.65,
+            )
+        ax.set_title(title)
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].set_ylabel("Teacher Top-1 (%)")
+    fig.savefig(root / "capacity-transfer.png", dpi=160)
+    plt.close(fig)
+
+
 def plot(
     root,
     rows,
@@ -411,6 +505,7 @@ def plot(
     directional=False,
     coverage=False,
     multiple_rivals=False,
+    full_middle=False,
 ):
     suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
@@ -443,6 +538,14 @@ def plot(
             ("output_step24", "Output"),
             ("single_rival_step24", "One rival"),
             ("multi_rival_step24", "Four rivals"),
+        ]
+    if full_middle:
+        plot_capacity(root, rows)
+        series = [
+            ("baseline", "Frozen"),
+            ("adapter_step24", "Rank 16"),
+            ("full_low_step24", "Full low LR"),
+            ("full_high_step24", "Full high LR"),
         ]
     positions = range(len(series))
     for name, label in series:
@@ -482,7 +585,20 @@ if __name__ == "__main__":
     parser.add_argument("--directional", action="store_true")
     parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--multiple-rivals", action="store_true")
+    parser.add_argument("--full-middle", action="store_true")
     args = parser.parse_args()
+    if args.full_middle and (
+        not args.fixed_step
+        or any(
+            (
+                args.directional,
+                args.coverage,
+                args.latest_boundary,
+                args.multiple_rivals,
+            )
+        )
+    ):
+        parser.error("--full-middle requires --fixed-step alone")
     if args.multiple_rivals:
         args.coverage = True
     if args.coverage:
@@ -500,6 +616,7 @@ if __name__ == "__main__":
         args.directional,
         args.coverage,
         args.multiple_rivals,
+        args.full_middle,
     )
     plot(
         args.root,
@@ -509,4 +626,5 @@ if __name__ == "__main__":
         args.directional,
         args.coverage,
         args.multiple_rivals,
+        args.full_middle,
     )

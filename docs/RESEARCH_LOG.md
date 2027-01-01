@@ -279,3 +279,7 @@ At step 24, targeted projection error was approximately 81% of the frozen anchor
 ## GPT-2 multiple-rival margin projections
 
 Over five disjoint held-out samples, four rivals versus one changed all-position teacher Top-1 by −0.21 pp [−0.91, +0.49]. The output-only control already reduced validation projection error to 87.4% of its frozen anchor value. Four rivals changed that ratio by −0.00208 [−0.00679, +0.00263] relative to output-only. All measured cached token choices matched full execution. The next capacity test will keep the same shared deployment graph and output objective while comparing adapter updates with updating the full tied middle blocks. [Protocol and results](PHASE7_GPT2_MULTIPLE_RIVALS.md).
+
+## GPT-2 full tied-middle optimization
+
+All fitted graphs retained the same six calls, tied pairs and 67,736,832 unique deployed parameters. Updating all 14,175,744 middle weights at 0.00003 tied the rank-16 comparator at 27.09% held-out teacher Top-1. The 0.0001 arm reached 28.10%, with a +1.01 pp [−1.45, +3.46] paired contrast versus rank 16 and no clear validation advantage. The primary aggregate counts one repeated test window once. To test a data-exposure explanation, the next experiment will compare more distinct training windows against cycling a smaller pool with the same extended full-weight update budget. [Protocol and results](PHASE7_GPT2_FULL_MIDDLE.md).
