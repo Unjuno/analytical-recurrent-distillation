@@ -271,3 +271,7 @@ In a five-set frozen-checkpoint Oracle, the gradient component of the teacher st
 ## GPT-2 train-only decision-direction distillation
 
 On five fresh CPU splits at 24 updates, replacing the call-5 MSE penalty with a train-only fixed-margin projection changed teacher Top-1 by +0.31 pp [−0.91, +1.53] across positions and −1.67 pp [−4.50, +1.17] at the supervised position. WikiText greedy prefix and candidate recall differences were inconclusive. All measured cache decisions matched uncached execution. The next experiment will instrument projected train and validation error to separate fit failure from transfer failure, and test whether distributing the supervised positions changes the result. [Protocol and results](PHASE7_GPT2_DIRECTIONAL_DISTILL.md).
+
+## GPT-2 directional coverage and transfer
+
+At step 24, targeted projection error was approximately 81% of the frozen anchor on training and validation windows in both arms. Four-position supervision changed teacher Top-1 by +0.47 pp [−0.15, +1.09] versus last-only supervision. The initial aggregate audit rejected one repeated test window across two seeds. The raw trials were retained and the primary aggregate counts that window once. The result points to a distinction between reducing a selected margin error and recovering a full-vocabulary winner. The next matched test will vary the competitor set and include an output-only control to attribute projection improvements. [Protocol and results](PHASE7_GPT2_DIRECTIONAL_COVERAGE.md).

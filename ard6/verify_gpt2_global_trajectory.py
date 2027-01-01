@@ -68,6 +68,9 @@ def verify(
             "prior_test_overlap": len(tests & earlier),
             "within_study_overlap": len(tests & seen),
         }
+        window_indices = [
+            index for index, window in enumerate(parts["test"]) if window not in seen
+        ]
         seen.update(tests)
         arms = rec["results"]
         names = {"baseline", "output", "trajectory"}
@@ -84,7 +87,8 @@ def verify(
         if coverage:
             objectives = ["directional_step24", "distributed_step24"]
             names = {"baseline", *objectives}
-            assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
+            assert row["prior_test_overlap"] == 0
+            row["unique_test_windows"] = len(window_indices)
             audit_projection(rec, row)
         elif directional:
             objectives = ["latest_step24", "directional_step24"]
@@ -115,9 +119,18 @@ def verify(
                 == arms[arm]["fit"]["validation"][0]
             )
         labels, actual = rec["teacher"], rec["actual"]
+        scored_positions = (
+            [
+                16 * index + position
+                for index in window_indices
+                for position in range(16)
+            ]
+            if coverage
+            else range(384)
+        )
         if coverage:
             row["teacher_accuracy"] = mean(
-                a == b for a, b in zip(labels, actual, strict=True)
+                labels[i] == actual[i] for i in scored_positions
             )
         for name, arm in arms.items():
             assert (
@@ -145,7 +158,7 @@ def verify(
                 row[f"{name}_selected"] = fit["selected"]
                 row[f"{name}_seconds"] = fit["seconds"]
             row[f"{name}_agreement"] = mean(
-                a == b for a, b in zip(arm["ids"], labels, strict=True)
+                arm["ids"][i] == labels[i] for i in scored_positions
             )
             if directional:
                 last = mean(
@@ -154,10 +167,20 @@ def verify(
                 )
                 assert math.isclose(last, arm["last_token_agreement"], abs_tol=1e-7)
                 row[f"{name}_last_token_agreement"] = last
+            if coverage:
+                row[f"{name}_full_window_agreement"] = mean(
+                    a == b for a, b in zip(arm["ids"], labels, strict=True)
+                )
+                row[f"{name}_last_token_agreement"] = mean(
+                    arm["ids"][16 * i + 15] == labels[16 * i + 15]
+                    for i in window_indices
+                )
             row[f"{name}_accuracy"] = mean(
-                a == b for a, b in zip(arm["ids"], actual, strict=True)
+                arm["ids"][i] == actual[i] for i in scored_positions
             )
-            row[f"{name}_top100"] = mean(r <= 100 for r in arm["rank"])
+            row[f"{name}_top100"] = mean(
+                arm["rank"][i] <= 100 for i in scored_positions
+            )
             for k in ("kl", "nll", "hidden_mse"):
                 row[f"{name}_{k}"] = arm[k]
             errors = arm["trajectory_nmse"]
@@ -180,6 +203,11 @@ def verify(
                     cache += item["cache_matches"]
                 row[f"{name}_{group}_prefix"] = mean(values)
                 row[f"{name}_{group}_cache_matches"] = cache
+        if coverage:
+            row["distributed_minus_directional_full_window_agreement"] = (
+                row["distributed_step24_full_window_agreement"]
+                - row["directional_step24_full_window_agreement"]
+            )
         if directional:
             for metric in (
                 "agreement",

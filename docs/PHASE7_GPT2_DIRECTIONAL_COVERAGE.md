@@ -22,3 +22,38 @@ python -m ard6.verify_gpt2_global_trajectory \
   --additional-previous evidence/p7-gpt2-suffix-sensitivity \
   --fixed-step --coverage
 ```
+
+## Results
+
+The five CPU trials completed. The initial aggregate audit rejected one repeated exact test window. Seed 4004 contained a window already drawn by seed 4003. No test windows matched the earlier studies and no train, validation or test overlap appeared within any trial. Both raw runs are preserved. For the primary Top-1 analysis, ground-truth accuracy and Top-100, retain the window at its first occurrence in seed order. This leaves 119 distinct windows and gives seed 4004 a denominator of 368 tokens instead of 384. Repeating Top-1 with all 120 windows gives the same paired difference and interval to the reported precision. KL, state error and generation aggregates are from the original full windows.
+
+### Projection learning
+
+Ratios below divide errors by their respective frozen-anchor errors. Intervals describe five-seed variation at update 24.
+
+| Supervised positions | Train, targeted projection | Validation, targeted projection |
+|---|---:|---:|
+| Last only | 0.812 [0.786, 0.839] | 0.818 [0.776, 0.860] |
+| Four positions | 0.812 [0.786, 0.838] | 0.810 [0.777, 0.844] |
+
+Learning curves declined by update 12 on both splits. At update 24 the reduction in the measured projection error transferred to validation. Because both arms received the output objective, this experiment does not isolate how much of the reduction came from the auxiliary projection itself.
+
+### Teacher-free inference
+
+| Metric | Last only | Four positions | Four minus last, 95% paired interval |
+|---|---:|---:|---:|
+| Teacher Top-1, all positions | 24.33% | 24.79% | +0.47 pp [−0.15, +1.09] |
+| Teacher Top-1, last position | 23.59% | 24.42% | +0.83 pp [−1.48, +3.15] |
+| Corpus token accuracy | 7.41% | 7.31% | −0.11 pp [−0.29, +0.07] |
+| Teacher KL (nats/token) | 2.08128 | 2.08105 | −0.00023 [−0.00200, +0.00154] |
+| WikiText greedy prefix (tokens) | 0.342 | 0.333 | −0.008 [−0.031, +0.015] |
+
+Teacher corpus token accuracy was 19.97%. Both student arms miss the target of no more than 0.5 pp accuracy loss and the 99% teacher agreement target. Hand-written prompt prefix was 0.32 tokens for both arms. Cached and uncached token choices agreed at all 144 WikiText and 30 hand-written prompt positions per seed and condition. The maximum absolute logit discrepancy was 0.000145.
+
+Linux CPU on AMD EPYC 9V74, Python 3.12.14, PyTorch 2.16.0+cpu, Transformers 4.57.6, float32 and eager attention. Five concurrent processes used one PyTorch, OMP and MKL thread each under a four-CPU quota. CPU frequency was unavailable through cpufreq and CUDA was unavailable. Training and validation gradient precomputation averaged 46.7 and 14.0 seconds per split. Mean fitting times, including in-fit monitoring, were 92.2 and 109.4 seconds under contention. This study did not time deployed inference.
+
+The measured state projection can improve on validation while the full-vocabulary decision remains difficult. The projections model a single rival chosen at the original anchor. They leave errors against other plausible contenders uncontrolled. A matched test with multiple rivals per chosen position and an output-only control would separate broader margin coverage from improvements already induced by the shared output loss.
+
+[Raw trials, paired summaries and figures](../evidence/p7-gpt2-directional-coverage).
+
+![Projected state error during fitting and validation](../evidence/p7-gpt2-directional-coverage/projection-learning.png)
