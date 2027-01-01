@@ -59,3 +59,7 @@ Equal-query comparison of a uniform/bisected mixture and both controls on five n
 ## Phase 6f
 
 Compared Gaussian pixel noise and subpixel translations with segment sampling under equal query and update budgets. Both local variants passed three of five seeds across all batches. Neither met the all-seed gate. [Protocol and results](PHASE6F.md).
+
+## Phase 6g
+
+Tested 25% and 50% original-image label mixing at fixed translation and distillation budgets. Neither raised the all-seed pass count. [Protocol and results](PHASE6G.md).

@@ -12,10 +12,13 @@ def report(root):
     bisect = (root / "digits-401.json").exists()
     mixture = (root / "digits-501.json").exists()
     local = (root / "digits-601.json").exists()
-    boundary = boundary or bisect or mixture or local
+    hybrid = (root / "digits-701.json").exists()
+    boundary = boundary or bisect or mixture or local or hybrid
     deep = deep or boundary
     first = (
-        601
+        701
+        if hybrid
+        else 601
         if local
         else 501
         if mixture
@@ -63,7 +66,7 @@ def report(root):
                 groups[r["task"], m, b].append(r)
     assert len(groups) == (
         16
-        if mixture or local
+        if mixture or local or hybrid
         else 12
         if bisect
         else 24
