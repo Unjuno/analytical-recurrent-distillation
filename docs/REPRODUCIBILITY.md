@@ -105,3 +105,12 @@ python -m ard6.bench runs/local-new runs/local-measure
 python -m ard6.report runs/local-measure
 python -m ard6.segment_summary runs/local-measure
 ```
+
+## Phase 6g
+
+```bash
+python -m ard6.deep runs/hybrid-new digits --hybrid
+python -m ard6.bench runs/hybrid-new runs/hybrid-measure
+python -m ard6.report runs/hybrid-measure
+python -m ard6.segment_summary runs/hybrid-measure
+```
