@@ -75,9 +75,11 @@ def verify(root, previous, fixed=False):
                     )["step"]
                 )
                 assert fit["selected"] == chosen
-                row[f"{name}_validation_kl_delta"] = (
-                    next(x["kl"] for x in trace if x["step"] == chosen) - trace[0]["kl"]
-                )
+                if fixed:
+                    row[f"{name}_validation_kl_delta"] = (
+                        next(x["kl"] for x in trace if x["step"] == chosen)
+                        - trace[0]["kl"]
+                    )
                 row[f"{name}_selected"] = fit["selected"]
                 row[f"{name}_seconds"] = fit["seconds"]
             row[f"{name}_agreement"] = mean(
