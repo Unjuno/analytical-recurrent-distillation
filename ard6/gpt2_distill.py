@@ -77,60 +77,86 @@ def execute(block, h):
     return result[0] if isinstance(result, tuple) else result
 
 
-def fit_pair(model, group, source, validation, shared, seed, steps, offset=0):
-    first, second = model.transformer.h[offset + 2 * group : offset + 2 * group + 2]
-    adapters = []
-    for left, right in ((first.attn, second.attn), (first.mlp, second.mlp)):
-        for projection in (
-            ("c_attn", "c_proj") if left is first.attn else ("c_fc", "c_proj")
-        ):
-            a = Adapter(getattr(left, projection))
-            setattr(left, projection, a)
-            b = a if shared else Adapter(getattr(right, projection))
-            if not shared:
-                b.left.data.copy_(a.left.data)
-            setattr(right, projection, b)
-            adapters.append((left, right, projection, a, b))
+def attach_adapters(blocks, shared):
+    attached = []
+    for module_name, projections in (
+        ("attn", ("c_attn", "c_proj")),
+        ("mlp", ("c_fc", "c_proj")),
+    ):
+        parents = [getattr(block, module_name) for block in blocks]
+        for projection in projections:
+            first = Adapter(getattr(parents[0], projection))
+            factors = [first]
+            for parent in parents[1:]:
+                adapter = first if shared else Adapter(getattr(parent, projection))
+                if not shared:
+                    with t.no_grad():
+                        adapter.left.copy_(first.left)
+                factors.append(adapter)
+            for parent, adapter in zip(parents, factors, strict=True):
+                setattr(parent, projection, adapter)
+            attached.append((parents, projection, factors))
+    return attached
+
+
+def fold_adapters(attached):
+    for parents, projection, factors in attached:
+        for factor in dict.fromkeys(factors):
+            factor.fold()
+        for parent, adapter in zip(parents, factors, strict=True):
+            setattr(parent, projection, adapter.original)
+
+
+def fit_pair(
+    model, group, source, validation, shared, seed, steps, offset=0, allocation=None
+):
+    count = 2 if allocation is None else allocation[group]
+    start = 2 * group if allocation is None else sum(allocation[:group])
+    blocks = model.transformer.h[offset + start : offset + start + count]
+    adapters = attach_adapters(blocks, shared)
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = t.optim.AdamW(params, lr=0.003)
     generator = t.Generator().manual_seed(seed + group)
-    a, b, c = source[2 * group : 2 * group + 3]
-    va, vb, vc = validation[2 * group : 2 * group + 3]
+    train, valid = (
+        values[start : start + count + 1] for values in (source, validation)
+    )
 
-    def loss(x, target1, target2):
-        mid = execute(first, x)
-        out = execute(second, mid)
-        return 0.5 * (
-            (mid - target1).square().mean() / target1.square().mean().clamp_min(1e-6)
-            + (out - target2).square().mean() / target2.square().mean().clamp_min(1e-6)
-        )
+    def evaluate(h):
+        states = []
+        for block in blocks:
+            h = execute(block, h)
+            states.append(h)
+        return states
+
+    def loss(values):
+        errors = [
+            (actual - target).square().mean() / target.square().mean().clamp_min(1e-6)
+            for actual, target in zip(evaluate(values[0]), values[1:], strict=True)
+        ]
+        return sum(errors) / count
 
     history = []
     best = None
     for step in range(steps + 1):
         if step % 4 == 0 or step == steps:
             with t.no_grad():
-                score = float(loss(va, vb, vc))
+                score = float(loss(valid))
             history.append((step, score))
             if best is None or score < best[0]:
                 best = (score, step, [p.detach().clone() for p in params])
         if step < steps:
-            index = t.randint(len(a), (4,), generator=generator)
+            index = t.randint(len(train[0]), (4,), generator=generator)
             optimizer.zero_grad()
-            loss(a[index], b[index], c[index]).backward()
+            loss([v[index] for v in train]).backward()
             optimizer.step()
     with t.no_grad():
         for p, target in zip(params, best[2]):
             p.copy_(target)
-    probe = va[:2]
+    probe = valid[0][:2]
     with t.no_grad():
-        expected = execute(second, execute(first, probe))
-        for left, right, projection, a, b in adapters:
-            setattr(left, projection, a.fold())
-            if not shared:
-                b.fold()
-            setattr(right, projection, b.original)
-        actual = execute(second, execute(first, probe))
+        expected = evaluate(probe)[-1]
+        fold_adapters(adapters)
+        actual = evaluate(probe)[-1]
         t.testing.assert_close(expected, actual, atol=2e-4, rtol=2e-5)
     return dict(
         selected_step=best[1],

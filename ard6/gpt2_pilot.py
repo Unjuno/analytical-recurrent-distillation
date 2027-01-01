@@ -46,18 +46,29 @@ PROMPTS = (
 )
 
 
-def anchored_six_boundaries(early_span):
+def anchored_six_boundaries(early_span, allocation=(2, 2)):
     if early_span not in (4, 5):
         raise ValueError("expected an early span of four or five teacher blocks")
-    split = 1 + early_span
-    return (1, 1 + (early_span + 1) // 2, split, split + (11 - split + 1) // 2, 11)
+    if allocation not in ((2, 2), (3, 1)):
+        raise ValueError("expected a 2+2 or 3+1 call allocation")
+    spans = ((1, early_span), (1 + early_span, 10 - early_span))
+    return (
+        1,
+        *(
+            start + (size * step + calls // 2) // calls
+            for (start, size), calls in zip(spans, allocation)
+            for step in range(1, calls + 1)
+        ),
+    )
 
 
-def paired_stage(teacher, shared, calls, anchored=False, early_span=5):
+def paired_stage(teacher, shared, calls, anchored=False, early_span=5, allocation=None):
     if calls not in (6, 8, 12):
         raise ValueError("expected 6, 8, or 12 calls")
     if anchored and (not shared or calls not in (6, 8)):
         raise ValueError("anchors require a shared six- or eight-call configuration")
+    if allocation is not None and not (anchored and calls == 6 and shared):
+        raise ValueError("custom allocation requires six shared calls with anchors")
     span = 24 // calls
     config = copy.deepcopy(teacher.config)
     config.n_layer = calls
@@ -85,21 +96,27 @@ def paired_stage(teacher, shared, calls, anchored=False, early_span=5):
             groups = [(1, 4), (4, 8), (8, 11)]
     else:
         groups = [(span * group, span * (group + 1)) for group in range(calls // 2)]
-    for group, (start, end) in enumerate(groups):
+    group_calls = allocation if allocation is not None else (2,) * len(groups)
+    cursor = offset
+    for (start, end), count in zip(groups, group_calls, strict=True):
         source = [teacher.transformer.h[j].state_dict() for j in range(start, end)]
         averaged = {
             name: t.stack([state[name] for state in source]).mean(0)
             for name in source[0]
         }
-        first, second = model.transformer.h[offset + 2 * group : offset + 2 * group + 2]
+        first = model.transformer.h[cursor]
         first.load_state_dict(averaged)
-        for name, parameter in first.named_parameters():
-            parent, _, key = name.rpartition(".")
-            second.get_submodule(parent).register_parameter(key, parameter)
-        assert first.attn.layer_idx != second.attn.layer_idx
-        assert {id(p) for p in first.parameters()} == {
-            id(p) for p in second.parameters()
-        }
+        for stage in range(cursor + 1, cursor + count):
+            repeated = model.transformer.h[stage]
+            for name, parameter in first.named_parameters():
+                parent, _, key = name.rpartition(".")
+                repeated.get_submodule(parent).register_parameter(key, parameter)
+            assert first.attn.layer_idx != repeated.attn.layer_idx
+            assert {id(p) for p in first.parameters()} == {
+                id(p) for p in repeated.parameters()
+            }
+        cursor += count
+    assert cursor + offset == calls
     return model
 
 

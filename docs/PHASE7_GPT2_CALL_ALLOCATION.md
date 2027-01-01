@@ -1,0 +1,15 @@
+# GPT-2 asymmetric recurrent call allocation
+
+Keep two frozen endpoints, two unique trainable middle blocks, and six total calls. Compare the previous 2+2 middle schedule with 3+1. Both schedules initialize the early and late blocks with identical averages of teacher blocks 1–5 and 6–10 respectively (zero-based), before per-group training. The asymmetric schedule matches teacher state boundaries (1, 3, 4, 6, 11), against (1, 4, 6, 9, 11) for 2+2. Both use two groups of 24 local updates on the same windows, followed by 48 global updates with the same hard/soft mixture. The number of residual targets per local group changes, and the loss averages within each group. Each invocation retains a separate cache slot despite shared weights. No additional projection or activation is added.
+
+The hypothesis is that the early compression span benefits more from a third application than the late span does from a second. The late single call may instead become the limiting approximation and work against gains upstream. Report matched original test windows and fixed prompts on five seeds. Reload the prespecified seed-1701 checkpoint and confirm its original predictions and teacher endpoints. Compare to the 2+2 checkpoint on the same alternate held-out windows used by the prior allocation study. This reload is one training seed. No new latency claim is made because the graph's calls, parameter count and cache occupancy are unchanged, although weight reuse scheduling could affect real timings.
+
+```bash
+for seed in 1701 1702 1703 1704 1705; do
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.gpt2_choice \
+    runs/gpt2-source runs/wikitext2 runs/gpt2-call-allocation-new "$seed" \
+    --calls 6 --anchored --steps 48 --early-three
+done
+```
+
+For the reload experiment, add `--weights runs/gpt2-call-allocation/1701-3-1.pt` when regenerating seed 1701. [Source and dataset hashes](PHASE7_GPT2_DISTILL.md), [2+2 trained control](PHASE7_GPT2_BUDGET.md) and [motivation from block restoration](PHASE7_GPT2_SPLICE.md).

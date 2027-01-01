@@ -10,7 +10,14 @@ import torch as t
 from torch.nn import functional as F
 from transformers import AutoTokenizer, GPT2LMHeadModel
 
-from .gpt2_distill import Adapter, fit_pair, score, teacher_states, windows
+from .gpt2_distill import (
+    attach_adapters,
+    fold_adapters,
+    fit_pair,
+    score,
+    teacher_states,
+    windows,
+)
 from .gpt2_pilot import PROMPTS, decode, six_stage
 
 
@@ -25,24 +32,17 @@ def train_logits(
     steps,
     hard=False,
     offset=0,
+    allocation=None,
 ):
     """Train new factors over actual student trajectories, then fuse for inference."""
     adapters = []
-    for group in range((len(model.transformer.h) - 2 * offset) // 2):
-        first, second = model.transformer.h[offset + 2 * group : offset + 2 * group + 2]
-        for left, right, projections in (
-            (first.attn, second.attn, ("c_attn", "c_proj")),
-            (first.mlp, second.mlp, ("c_fc", "c_proj")),
-        ):
-            for name in projections:
-                a = Adapter(getattr(left, name))
-                b = a if shared else Adapter(getattr(right, name))
-                if not shared:
-                    with t.no_grad():
-                        b.left.copy_(a.left)
-                setattr(left, name, a)
-                setattr(right, name, b)
-                adapters.append((left, right, name, a, b))
+    counts = allocation or (2,) * ((len(model.transformer.h) - 2 * offset) // 2)
+    cursor = offset
+    for count in counts:
+        adapters.extend(
+            attach_adapters(model.transformer.h[cursor : cursor + count], shared)
+        )
+        cursor += count
     params = [p for p in model.parameters() if p.requires_grad]
     opt = t.optim.AdamW(params, lr=0.001)
     generator = t.Generator().manual_seed(seed + 10000)
@@ -85,11 +85,7 @@ def train_logits(
         for p, target in zip(params, best[2]):
             p.copy_(target)
         before = model(val_tokens[:2], use_cache=False).logits
-        for left, right, name, a, b in adapters:
-            setattr(left, name, a.fold())
-            if not shared:
-                b.fold()
-            setattr(right, name, b.original)
+        fold_adapters(adapters)
         after = model(val_tokens[:2], use_cache=False).logits
         t.testing.assert_close(before, after, atol=3e-4, rtol=3e-5)
     return dict(
