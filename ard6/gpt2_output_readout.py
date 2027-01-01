@@ -1,0 +1,134 @@
+"""Compare equal-budget hidden and logit supervision of a GPT-2 residual."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from time import perf_counter
+
+import torch as t
+from torch.nn import functional as F
+
+from .gpt2_generation_gate import generate, prefixes
+from .gpt2_pilot import PROMPTS
+from .gpt2_residual_readout import attach
+from .gpt2_state_probes import collect, compare, probe
+
+
+def fit(train, target, val, val_target, head, initial, objective, seed):
+    w, b = [t.nn.Parameter(x.clone()) for x in initial]
+    opt = t.optim.AdamW((w, b), lr=0.0003, weight_decay=0.0)
+    rng = t.Generator().manual_seed(seed)
+    with t.no_grad():
+        val_logits = F.linear(val_target, head)
+        labels = val_logits.argmax(-1)
+        probabilities = val_logits.softmax(-1)
+    trace, best = [], None
+    for step in range(13):
+        if step % 3 == 0:
+            with t.no_grad():
+                logits = F.linear(val + (val @ w + b), head)
+                kl = float(
+                    F.kl_div(
+                        logits.log_softmax(-1), probabilities, reduction="batchmean"
+                    )
+                )
+                agreement = int((logits.argmax(-1) == labels).sum())
+            trace.append(dict(step=step, agreement=agreement, kl=kl))
+            key = (agreement, -kl, -step)
+            if best is None or key > best[0]:
+                best = (key, w.detach().clone(), b.detach().clone())
+        if step < 12:
+            idx = t.randint(len(train), (32,), generator=rng)
+            x = train[idx]
+            y = target[idx]
+            hidden = x + (x @ w + b)
+            if objective == "output":
+                loss = F.cross_entropy(
+                    F.linear(hidden, head), F.linear(y, head).softmax(-1)
+                )
+            else:
+                loss = F.mse_loss(hidden, y)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+    return best[1], best[2], dict(selected=-best[0][2], validation=trace)
+
+
+def run(source, corpus, weights, output, seed):
+    tok, teacher, model, data, hashes, states, targets = collect(
+        source, corpus, weights, seed
+    )
+    train, val, test = (x["final"].clone() for x in states)
+    targets = [x.clone() for x in targets]
+    head = model.lm_head.weight.detach().clone()
+    with t.no_grad():
+        w, b, ridge = probe(train, targets[0] - train, val, targets[1] - val)
+    fits = {"ridge": (w, b, None, 0.0)}
+    for objective in ("hidden", "output"):
+        start = perf_counter()
+        fw, fb, history = fit(
+            train, targets[0], val, targets[1], head, (w, b), objective, seed
+        )
+        fits[objective] = (fw, fb, history, perf_counter() - start)
+    with t.inference_mode():
+        actual = data[2][:, 1:].flatten()
+        reference = F.linear(targets[2], head)
+        groups = dict(
+            wiki=[data[2][:, :8]],
+            hand=[tok(group[0], return_tensors="pt").input_ids for group in PROMPTS],
+        )
+        expected = {
+            name: [generate(teacher, p)["tokens"] for p in batch]
+            for name, batch in groups.items()
+        }
+        results = {}
+        for arm, (fw, fb, history, seconds) in fits.items():
+            hidden = test + (test @ fw + fb)
+            row = compare(F.linear(hidden, head), reference, actual, hidden, targets[2])
+            row.update(fit=history, fit_seconds=seconds)
+            with attach(model, "final", fw, fb, 1.0):
+                sample = model(data[2][:2, :-1], use_cache=False).logits.flatten(0, 1)
+                t.testing.assert_close(
+                    sample, F.linear(hidden[:32], head), atol=4e-4, rtol=5e-5
+                )
+                selected = {}
+                for name, prompts in groups.items():
+                    cases = []
+                    for prompt, teacher_tokens in zip(
+                        prompts, expected[name], strict=True
+                    ):
+                        case = generate(model, prompt, audit=True)
+                        case["prefixes"] = prefixes(case["tokens"], teacher_tokens)
+                        cases.append(case)
+                    selected[name] = cases
+                row["generation"] = selected
+            results[arm] = row
+    with weights.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    record = dict(
+        seed=seed,
+        checkpoint=digest,
+        windows=hashes,
+        ridge=ridge,
+        teacher=reference.argmax(-1).tolist(),
+        actual=actual.tolist(),
+        expected=expected,
+        results=results,
+    )
+    (output / f"{seed}.json").write_text(
+        json.dumps(record, separators=(",", ":")) + chr(10)
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    for name in ("source", "corpus", "weights", "output"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("seed", type=int)
+    args = parser.parse_args()
+    t.set_num_threads(1)
+    args.output.mkdir(parents=True, exist_ok=True)
+    if (args.output / f"{args.seed}.json").exists():
+        parser.error("seed already recorded")
+    run(args.source, args.corpus, args.weights, args.output, args.seed)
