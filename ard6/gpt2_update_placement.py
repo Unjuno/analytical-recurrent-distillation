@@ -72,7 +72,7 @@ def generate_cases(model, groups, expected):
     return recorded
 
 
-def run(source, corpus, weights, output, seed):
+def prepare(source, corpus, weights, seed):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -92,7 +92,6 @@ def run(source, corpus, weights, output, seed):
         for name, part in data.items()
     }
     assert not any(set(a) & set(b) for a, b in combinations(hashes.values(), 2))
-    actual = data["test"][:, 1:].flatten()
     groups = dict(
         wiki=[data["test"][:, :8]],
         hand=[tok(group[0], return_tensors="pt").input_ids for group in PROMPTS],
@@ -103,15 +102,24 @@ def run(source, corpus, weights, output, seed):
             for k, x in data.items()
         }
         refs = {k: teacher.lm_head(h) for k, h in teacher_states.items()}
+        expected = {
+            k: [generate(teacher, p)["tokens"] for p in prompts]
+            for k, prompts in groups.items()
+        }
+    return model, data, hashes, groups, expected, teacher_states, refs
+
+
+def run(source, corpus, weights, output, seed):
+    model, data, hashes, groups, expected, teacher_states, refs = prepare(
+        source, corpus, weights, seed
+    )
+    actual = data["test"][:, 1:].flatten()
+    with t.no_grad():
         cached = {
             k: model.transformer(x[:, :-1], use_cache=False).last_hidden_state
             for k, x in data.items()
         }
         base_val = model.lm_head(cached["validation"])
-        expected = {
-            k: [generate(teacher, p)["tokens"] for p in prompts]
-            for k, prompts in groups.items()
-        }
     target = refs["test"].flatten(0, 1)
     t.manual_seed(seed + 5000)
     d = model.config.n_embd

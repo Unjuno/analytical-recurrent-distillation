@@ -1,6 +1,7 @@
 """Verify equal parameter budgets and measure update-placement effects."""
 
 import argparse
+import hashlib
 import json
 from itertools import combinations
 from pathlib import Path
@@ -10,7 +11,7 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, prior):
+def verify(root, prior, split=False):
     previous = {
         h
         for p in prior.glob("29*.json")
@@ -34,7 +35,40 @@ def verify(root, prior):
         )
         seen.update(tests)
         arms = rec["results"]
-        assert set(arms) == {"baseline", "readout", "middle"}
+        comparisons = (
+            ("middle", "readout"),
+            ("middle", "baseline"),
+            ("readout", "baseline"),
+        )
+        if split:
+            raw = (prior / f"{seed}.json").read_bytes()
+            original = json.loads(raw)
+            assert rec["control_sha256"] == hashlib.sha256(raw).hexdigest()
+            for key in (
+                "seed",
+                "checkpoint",
+                "windows",
+                "teacher",
+                "actual",
+                "expected",
+            ):
+                assert rec[key] == original[key]
+            assert set(arms) == {"split"}
+            arms = original["results"] | arms
+            assert (
+                arms["split"]["fit"]["validation"][0]
+                == arms["readout"]["fit"]["validation"][0]
+            )
+            comparisons = (
+                ("split", "readout"),
+                ("split", "middle"),
+                ("split", "baseline"),
+            )
+        assert set(arms) == (
+            {"baseline", "readout", "middle", "split"}
+            if split
+            else {"baseline", "readout", "middle"}
+        )
         assert (
             arms["readout"]["fit"]["validation"][0]
             == arms["middle"]["fit"]["validation"][0]
@@ -89,11 +123,7 @@ def verify(root, prior):
             "wiki_prefix",
             "hand_prefix",
         ):
-            for a, b in (
-                ("middle", "readout"),
-                ("middle", "baseline"),
-                ("readout", "baseline"),
-            ):
+            for a, b in comparisons:
                 row[f"{a}_minus_{b}_{metric}"] = (
                     row[f"{a}_{metric}"] - row[f"{b}_{metric}"]
                 )
@@ -105,5 +135,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("prior", type=Path)
+    parser.add_argument("--split", action="store_true")
     args = parser.parse_args()
-    verify(args.root, args.prior)
+    verify(args.root, args.prior, args.split)
