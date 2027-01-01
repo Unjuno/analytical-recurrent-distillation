@@ -78,9 +78,34 @@ def verify(root, previous):
             )
 
 
+def verify_checkpoint(root, source, corpus, weights):
+    import torch as t
+    from transformers import AutoTokenizer, GPT2LMHeadModel
+    from .gpt2_distill import windows
+    from .gpt2_pilot import six_stage
+
+    t.set_num_threads(1)
+    tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
+    teacher = GPT2LMHeadModel.from_pretrained(
+        source, local_files_only=True, attn_implementation="eager"
+    ).eval()
+    student = six_stage(teacher, True)
+    student.load_state_dict(t.load(weights, weights_only=True))
+    test = windows(corpus, tokenizer, "test", 21701, 24)
+    with t.inference_mode():
+        tokens = student(test[:, :-1], use_cache=False).logits.argmax(-1).tolist()
+    trial = json.loads((root / "1701.json").read_text())
+    np.testing.assert_array_equal(tokens, trial["trained"]["token_top1"])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("previous", type=Path)
+    parser.add_argument(
+        "--checkpoint-audit", nargs=3, type=Path, metavar=("MODEL", "CORPUS", "WEIGHTS")
+    )
     args = parser.parse_args()
     verify(args.root, args.previous)
+    if args.checkpoint_audit:
+        verify_checkpoint(args.root, *args.checkpoint_audit)

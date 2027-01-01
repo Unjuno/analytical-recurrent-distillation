@@ -38,3 +38,9 @@ The audit checks identical local starting predictions, the recorded validation s
 The paired Top-1 change was +2.81 pp (descriptive 95% interval −1.77 to +7.39). Paired KL increased by 0.11 nats/token (+0.01 to +0.21) and NLL by 0.13 (+0.03 to +0.22). Thus the hard term shifted the observed decision metric upward while worsening probability metrics. Free generation still diverged almost immediately. All 200 cache/full Top-1 comparisons agreed internally for the hard-term student. The locally fitted starting predictions were reproduced exactly for every seed. This remains far short of the teacher fidelity target.
 
 [Per-seed runs and paired summaries](../evidence/p7-gpt2-choice).
+
+## Trained CPU resource measurements
+
+For the preselected trained seed 1701, the shared student had lower median latency and estimated peak tensor bytes than the teacher in all eight batch/operation comparisons. Across batches 1, 8, 32 and 128 the observed speedup ranged from 1.33× to 1.67× for prefill and 1.25× to 1.75× for a cached token. At batch 128, the median speedups were 1.52× and 1.25×. Cached decode peak tensor storage fell from 678.0 to 345.8 MB (decimal), and KV tensors from 75.5 to 37.7 MB. Serialized storage fell from 497.8 to 242.6 MB. The benchmark uses an eight-token context and five timing samples on one host. It does not establish throughput at realistic context lengths or quality-equivalent deployment. The environment record contains the SHA-256 of the measured checkpoint. The checkpoint audit reloads that state into the shared architecture and verifies its held-out Top-1 IDs against the original fit.
+
+[Raw latency samples, resource table and checkpoint identity](../evidence/p7-gpt2-choice-resources).
