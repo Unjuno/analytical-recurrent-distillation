@@ -11,7 +11,10 @@ def forward(p, x, trace=False, states=None):
     layers = p["layers"]
     h = F.linear(x, *layers[0]).relu()
     for i in range(p["calls"]):
-        h = h + 0.25 * F.linear(h, *layers[1 + i % (len(layers) - 2)]).relu()
+        weight, bias = layers[1 + i % (len(layers) - 2)]
+        if "step_biases" in p:
+            bias = p["step_biases"][i]
+        h = h + 0.25 * F.linear(h, weight, bias).relu()
         if states is not None:
             states.append(h)
     logits = F.linear(h, *layers[-1])
@@ -55,6 +58,7 @@ def train(
     anneal=False,
     fitted=False,
     freeze=False,
+    step_bias=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -93,6 +97,14 @@ def train(
             "translation_frozen",
             "translation_mean_init_frozen",
         )
+    if step_bias:
+        modes = (
+            "teacher",
+            "translation",
+            "translation_mean_init",
+            "translation_step",
+            "translation_mean_init_step",
+        )
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -117,12 +129,18 @@ def train(
                             a[: b.shape[0], : b.shape[1]].copy_(b)
                         else:
                             a[: b.shape[0]].copy_(b)
-        initial_mode = mode.removesuffix("_frozen")
+        initial_mode = mode.removesuffix("_frozen").removesuffix("_step")
         if initial_mode.endswith("_init"):
             initialize_recurrent(net[1], models["teacher"], X, initial_mode)
         if mode.endswith("_frozen"):
             net[0].requires_grad_(False)
             net[-1].requires_grad_(False)
+        if mode.endswith("_step"):
+            net[1].bias.requires_grad_(False)
+            net.register_parameter(
+                "step_biases", nn.Parameter(net[1].bias.detach().repeat(calls, 1))
+            )
+            p["step_biases"] = net.step_biases
         opt = t.optim.AdamW(net.parameters(), lr=0.003)
         epochs = 30 if task == "shell" else 60
         scheduler = t.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
@@ -156,6 +174,8 @@ def train(
                     "translation_ridge_init",
                     "translation_frozen",
                     "translation_mean_init_frozen",
+                    "translation_step",
+                    "translation_mean_init_step",
                 )
                 if segment:
                     low = u
@@ -261,6 +281,10 @@ def train(
                             for pair in p["layers"]
                         ],
                     )
+                    if "step_biases" in p:
+                        models[mode]["step_biases"] = p["step_biases"].detach().clone()
+                        weight, _ = models[mode]["layers"][1]
+                        models[mode]["layers"][1] = (weight, None)
         if teacher:
             train_logits = forward(models[mode], X)
             if boundary or bisect:
@@ -282,12 +306,15 @@ if __name__ == "__main__":
     anneal = "--anneal" in sys.argv
     trajectory = "--trajectory" in sys.argv or anneal
     hybrid = "--hybrid" in sys.argv or trajectory
+    step_bias = "--step-bias" in sys.argv
     freeze = "--freeze" in sys.argv
-    fitted = "--fitted" in sys.argv or freeze
+    fitted = "--fitted" in sys.argv or freeze or step_bias
     local = "--local" in sys.argv or hybrid or fitted
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(1101, 1106)
+        range(1201, 1206)
+        if step_bias
+        else range(1101, 1106)
         if freeze
         else range(1001, 1006)
         if fitted
@@ -327,6 +354,7 @@ if __name__ == "__main__":
                     anneal,
                     fitted,
                     freeze,
+                    step_bias,
                 ),
                 f,
             )
