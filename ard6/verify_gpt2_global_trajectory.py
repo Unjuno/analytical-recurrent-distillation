@@ -1,0 +1,118 @@
+"""Audit aligned training targets and held-out trajectory/fidelity changes."""
+
+import argparse
+import json
+import math
+from itertools import combinations
+from pathlib import Path
+from statistics import mean
+
+from .verify_gpt2_data import write_summary
+from .verify_gpt2_generation_gate import check_prefixes
+
+
+def verify(root, previous):
+    earlier = {
+        h
+        for p in previous.glob("34*.json")
+        for h in json.loads(p.read_text())["windows"]["test"]
+    }
+    rows, seen, digest = [], set(), None
+    for seed in range(3501, 3506):
+        rec = json.loads((root / f"{seed}.json").read_text())
+        assert rec["seed"] == seed
+        digest = digest or rec["checkpoint"]
+        assert rec["checkpoint"] == digest
+        assert rec["boundaries"] == [[2, 4], [3, 6], [4, 9], [5, 11]]
+        assert len(rec["scales"]) == 4 and all(
+            math.isfinite(x) and x > 0 for x in rec["scales"]
+        )
+        schedule = rec["schedule"]
+        assert len(schedule) == 24 and all(len(batch) == 2 for batch in schedule)
+        assert sorted(i for batch in schedule for i in batch) == list(range(48))
+        parts = rec["windows"]
+        assert [len(parts[n]) for n in ("train", "validation", "test")] == [48, 12, 24]
+        assert not any(set(a) & set(b) for a, b in combinations(parts.values(), 2))
+        tests = set(parts["test"])
+        row = dict(
+            seed=seed,
+            prior_test_overlap=len(tests & earlier),
+            within_study_overlap=len(tests & seen),
+        )
+        seen.update(tests)
+        arms = rec["results"]
+        assert set(arms) == {"baseline", "output", "trajectory"}
+        assert (
+            arms["output"]["fit"]["validation"][0]
+            == arms["trajectory"]["fit"]["validation"][0]
+        )
+        labels, actual = rec["teacher"], rec["actual"]
+        for name, arm in arms.items():
+            assert (
+                len(arm["ids"]) == len(arm["rank"]) == len(labels) == len(actual) == 384
+            )
+            if name != "baseline":
+                fit = arm["fit"]
+                trace = fit["validation"]
+                assert fit["trainable_parameters"] == 393216
+                assert [x["step"] for x in trace] == list(range(0, 25, 3))
+                eligible = [x for x in trace if x["kl"] <= trace[0]["kl"]]
+                assert (
+                    fit["selected"]
+                    == max(
+                        eligible, key=lambda r: (r["agreement"], -r["kl"], -r["step"])
+                    )["step"]
+                )
+                row[f"{name}_selected"] = fit["selected"]
+                row[f"{name}_seconds"] = fit["seconds"]
+            row[f"{name}_agreement"] = mean(
+                a == b for a, b in zip(arm["ids"], labels, strict=True)
+            )
+            row[f"{name}_accuracy"] = mean(
+                a == b for a, b in zip(arm["ids"], actual, strict=True)
+            )
+            row[f"{name}_top100"] = mean(r <= 100 for r in arm["rank"])
+            for k in ("kl", "nll", "hidden_mse"):
+                row[f"{name}_{k}"] = arm[k]
+            errors = arm["trajectory_nmse"]
+            assert len(errors) == 4 and all(math.isfinite(x) and x >= 0 for x in errors)
+            row[f"{name}_trajectory_nmse"] = mean(errors)
+            for (student, _), value in zip(rec["boundaries"], errors, strict=True):
+                row[f"{name}_call{student}_nmse"] = value
+            for group, cases in arm["generation"].items():
+                values = []
+                cache = 0
+                for item, ref, base in zip(
+                    cases,
+                    rec["expected"][group],
+                    arms["baseline"]["generation"][group],
+                    strict=True,
+                ):
+                    check_prefixes(item["tokens"], ref, item["prefixes"])
+                    assert item["cache_bytes"] == base["cache_bytes"]
+                    values.extend(item["prefixes"])
+                    cache += item["cache_matches"]
+                row[f"{name}_{group}_prefix"] = mean(values)
+                row[f"{name}_{group}_cache_matches"] = cache
+        for key in (
+            "agreement",
+            "top100",
+            "kl",
+            "nll",
+            "trajectory_nmse",
+            "wiki_prefix",
+            "hand_prefix",
+        ):
+            row[f"trajectory_minus_output_{key}"] = (
+                row[f"trajectory_{key}"] - row[f"output_{key}"]
+            )
+        rows.append(row)
+    write_summary(root, "paired", rows)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("previous", type=Path)
+    args = parser.parse_args()
+    verify(args.root, args.previous)
