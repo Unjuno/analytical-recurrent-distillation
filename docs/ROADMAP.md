@@ -1,8 +1,8 @@
 # Roadmap and next Codex Cloud tasks
 
-Phase 6b met the joint targets on shell and spiral with deeper teachers. Next test training-only margin weighting against equal-budget interpolation on fresh Digits splits. Keep Transformer evaluation on hold. See [results](PHASE6B.md).
+The [Phase 6n Dense confirmation](PHASE6N.md) passed the paired gates on five fresh Digits splits. The staged extension then ran [FFN](PHASE7_FFN.md), [causal Attention](PHASE7_ATTENTION.md) and [GPT-2 Small](PHASE7_GPT2_DISTILL.md) experiments. GPT-2 remains the open fidelity milestone. Its six-call students can reduce block depth and KV occupancy, but held-out teacher decisions and free generation are still far below the target. [GPT-2 resource measurements](PHASE7_GPT2_INPUT_MODULATION.md#cpu-resource-results).
 
-The [first paired study](PHASE6.md) failed the combined target. Prioritize feasible end-to-end depth, frozen-route grouped execution and nonlinear fidelity before the Transformer stages. The following checklist tracks the wider research agenda.
+The historical [paired Phase 6 study](PHASE6.md) failed its combined target. The checklist below records the wider research agenda and remaining variants. [Research chronology](RESEARCH_LOG.md).
 
 ## Phase 6: output-directed routing and dictionary compression
 
@@ -19,6 +19,6 @@ The [first paired study](PHASE6.md) failed the combined target. Prioritize feasi
 
 - Evaluate stronger nonlinear benchmarks and real-data classifiers, vary latent rank, operator count, and depth. Try adaptive input-dependent transition bases and shared nonlinear blocks, while keeping recurrence.
 - Investigate analytical solutions in useful representations, parallel scans where composition remains compact, and input-dependent cancellation of circuit effects.
-- Extend to FFN sublayers of a trained Transformer, controlling residual/LN and nonlinear activation effects. Then consider attention, cross-token dependencies and cache-consistent autoregressive decoding on a small open-weight GPT-style model. Compare greedy Top-1, generation-level agreement and sampling distributions.
+- Continue the GPT-2 fidelity investigation at fixed six-call depth. Separate teacher-forced decisions, free generation and internal cache equivalence. Use the next matched experiment in the research log and report behavior on independent splits before any deployment claim.
 - Benchmark GPU only if available, including routing and synchronization overhead. Latency, memory and FLOPs are separate metrics.
 - Survey prior work on distillation, weight sharing, equilibrium models, state-space/Koopman methods, dynamic depth, conditional computation, and parallel composition before novelty claims. Draft a paper with reproducible tables, limits, and ablations.

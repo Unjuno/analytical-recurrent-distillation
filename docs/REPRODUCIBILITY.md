@@ -180,3 +180,7 @@ python -m ard6.bench runs/calibration-new runs/calibration-measure
 python -m ard6.report runs/calibration-measure
 python -m ard6.segment_summary runs/calibration-measure
 ```
+
+## Phase 7 Transformer and GPT-2
+
+Follow the [FFN](PHASE7_FFN.md) and [Attention](PHASE7_ATTENTION.md) pilot protocols for synthetic retrieval. For GPT-2, start with the [pinned source and dataset](PHASE7_GPT2_DISTILL.md) and reconstruct the [frozen six-call checkpoint](PHASE7_GPT2_BUDGET.md). The [latest readout experiment](PHASE7_GPT2_STABLE_READOUT.md) lists its training and audit commands. The [research log](RESEARCH_LOG.md) links individual trial archives and reports which fidelity and resource targets were tested.
