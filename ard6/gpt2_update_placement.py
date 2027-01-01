@@ -30,8 +30,9 @@ def fit_budgets(
     on_step=None,
     loss_weights=None,
     auxiliary_loss=None,
+    learning_rate=0.001,
 ):
-    opt = t.optim.AdamW(parameters, lr=0.001, weight_decay=0.0)
+    opt = t.optim.AdamW(parameters, lr=learning_rate, weight_decay=0.0)
     probabilities = val_ref.softmax(-1)
     labels = val_ref.argmax(-1)
     trace, best, outcomes = [], None, {}
