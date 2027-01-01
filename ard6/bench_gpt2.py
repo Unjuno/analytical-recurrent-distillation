@@ -16,7 +16,7 @@ import torch as t
 from transformers import GPT2LMHeadModel
 
 from .bench import Peak
-from .gpt2_pilot import cache_size, six_stage
+from .gpt2_pilot import cache_size, paired_stage, six_stage
 
 
 def shallow_cache(cache):
@@ -26,7 +26,9 @@ def shallow_cache(cache):
 
 
 @t.inference_mode()
-def benchmark(source, destination, shared_weights=None, length=16, repeats=7):
+def benchmark(
+    source, destination, shared_weights=None, length=16, repeats=7, shared8_weights=None
+):
     destination.mkdir(parents=True)
     teacher = GPT2LMHeadModel.from_pretrained(
         source, local_files_only=True, attn_implementation="eager"
@@ -42,6 +44,12 @@ def benchmark(source, destination, shared_weights=None, length=16, repeats=7):
             weights_digest = hashlib.file_digest(source_file, "sha256").hexdigest()
         del models["untied6"]
         models["shared6"].load_state_dict(t.load(shared_weights, weights_only=True))
+    depth8_digest = None
+    if shared8_weights is not None:
+        with shared8_weights.open("rb") as stream:
+            depth8_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        models["shared8"] = paired_stage(teacher, True, 8)
+        models["shared8"].load_state_dict(t.load(shared8_weights, weights_only=True))
     payloads = {}
     for name, model in models.items():
         with tempfile.NamedTemporaryFile() as stream:
@@ -145,6 +153,8 @@ def benchmark(source, destination, shared_weights=None, length=16, repeats=7):
                 trained=shared_weights is not None,
                 shared_checkpoint=shared_weights.name if shared_weights else None,
                 shared_sha256=weights_digest,
+                shared8_checkpoint=shared8_weights.name if shared8_weights else None,
+                shared8_sha256=depth8_digest,
             ),
             indent=2,
         )
@@ -197,6 +207,7 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--shared-weights", type=Path)
+    parser.add_argument("--shared8-weights", type=Path)
     parser.add_argument("--length", type=int, default=16)
     parser.add_argument("--repeats", type=int, default=7)
     args = parser.parse_args()
@@ -204,4 +215,11 @@ if __name__ == "__main__":
         parser.error("length must be at least 2 and repeats positive")
     t.set_num_threads(1)
     t.set_num_interop_threads(1)
-    benchmark(args.source, args.output, args.shared_weights, args.length, args.repeats)
+    benchmark(
+        args.source,
+        args.output,
+        args.shared_weights,
+        args.length,
+        args.repeats,
+        args.shared8_weights,
+    )

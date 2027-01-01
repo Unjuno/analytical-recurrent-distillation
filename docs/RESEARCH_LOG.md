@@ -115,3 +115,7 @@ Reproduced the local controls at all five seeds, then trained all six student st
 ## GPT-2 teacher-choice continuation
 
 Adding a hard teacher-label term increased mean teacher agreement to 11.51% from 8.70%, with uncertainty across five matched seeds and worse NLL and KL. Generation fidelity remained low. Timed an actually trained folded shared checkpoint for the first time, with lower latency and peak tensor estimates than GPT-2 Small at all tested fixed-length batch sizes. [Results and limits](PHASE7_GPT2_CHOICE.md).
+
+## GPT-2 shared call-depth comparison
+
+Compared six versus eight shared calls on matched WikiText-2 samples and executed a same-session CPU comparison of trained checkpoints. Eight calls increased mean agreement from 11.51% to 13.80%, with a paired interval crossing zero and little free-generation gain. It consumed more time and stored more KV than six calls. Both remain far from the teacher generation target. [Results and limits](PHASE7_GPT2_DEPTH.md).

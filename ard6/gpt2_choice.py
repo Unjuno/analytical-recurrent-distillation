@@ -10,10 +10,10 @@ from transformers import AutoTokenizer, GPT2LMHeadModel
 
 from .gpt2_distill import fit_pair, score, teacher_states, windows
 from .gpt2_e2e import train_logits
-from .gpt2_pilot import PROMPTS, decode, six_stage
+from .gpt2_pilot import PROMPTS, decode, paired_stage
 
 
-def run(source, corpus, output, seed, weights_path):
+def run(source, corpus, output, seed, weights_path, calls=6):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -28,13 +28,17 @@ def run(source, corpus, output, seed, weights_path):
             (("train", 32), ("validation", 8), ("test", 24))
         )
     ]
-    cache = teacher_states(teacher, train[:, :-1]), teacher_states(teacher, val[:, :-1])
+    boundaries = tuple((12 * i + calls // 2) // calls for i in range(calls))
+    cache = (
+        teacher_states(teacher, train[:, :-1], boundaries),
+        teacher_states(teacher, val[:, :-1], boundaries),
+    )
     with t.no_grad():
         targets = [
             teacher(x[:, :-1], use_cache=False).logits for x in (train, val, test)
         ]
-    model = six_stage(teacher, True).eval().requires_grad_(False)
-    for group in range(3):
+    model = paired_stage(teacher, True, calls).eval().requires_grad_(False)
+    for group in range(calls // 2):
         t.manual_seed(seed + group)
         fit_pair(model, group, *cache, True, seed, 24)
     local = score(model, targets[2], test)
@@ -76,6 +80,7 @@ def run(source, corpus, output, seed, weights_path):
         json.dumps(
             dict(
                 seed=seed,
+                calls=calls,
                 local=local,
                 trained=trained,
                 training=training,
@@ -93,9 +98,10 @@ if __name__ == "__main__":
         parser.add_argument(field, type=Path)
     parser.add_argument("seed", type=int)
     parser.add_argument("--weights", type=Path)
+    parser.add_argument("--calls", type=int, choices=(6, 8), default=6)
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.output, args.seed, args.weights)
+    run(args.source, args.corpus, args.output, args.seed, args.weights, args.calls)
