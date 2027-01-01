@@ -15,6 +15,15 @@ from .gpt2_residual_readout import attach
 from .gpt2_state_probes import collect, compare, probe
 
 
+def winner_hinge(logits, teacher_ids):
+    """Unit margin between the teacher winner and its strongest competitor."""
+    leading = logits.topk(2, dim=-1)
+    is_winner = leading.indices[:, 0] == teacher_ids
+    rival = t.where(is_winner, leading.values[:, 1], leading.values[:, 0])
+    winner = logits.gather(-1, teacher_ids[:, None]).squeeze(-1)
+    return F.relu(1.0 + rival - winner).mean()
+
+
 def fit_trajectory(train, target, val, val_target, head, initial, objective, seed, lr):
     w, b = [t.nn.Parameter(x.clone()) for x in initial]
     opt = t.optim.AdamW((w, b), lr=lr, weight_decay=0.0)
@@ -41,10 +50,12 @@ def fit_trajectory(train, target, val, val_target, head, initial, objective, see
             x = train[idx]
             y = target[idx]
             hidden = x + (x @ w + b)
-            if objective == "output":
-                loss = F.cross_entropy(
-                    F.linear(hidden, head), F.linear(y, head).softmax(-1)
-                )
+            if objective in ("output", "ranked"):
+                logits = F.linear(hidden, head)
+                teacher_logits = F.linear(y, head)
+                loss = F.cross_entropy(logits, teacher_logits.softmax(-1))
+                if objective == "ranked":
+                    loss = loss + 0.25 * winner_hinge(logits, teacher_logits.argmax(-1))
             else:
                 loss = F.mse_loss(hidden, y)
             opt.zero_grad()

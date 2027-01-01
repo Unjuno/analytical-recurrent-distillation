@@ -16,7 +16,7 @@ from .gpt2_residual_readout import attach
 from .gpt2_state_probes import collect, compare, probe
 
 
-def run(source, corpus, weights, output, seed):
+def run(source, corpus, weights, output, seed, ranking=False):
     tok, teacher, model, data, hashes, states, targets = collect(
         source, corpus, weights, seed
     )
@@ -27,17 +27,23 @@ def run(source, corpus, weights, output, seed):
         w, b, ridge = probe(train, targets[0] - train, val, targets[1] - val)
     options = {"ridge": (w, b, None, "initial")}
     traces, seconds = {}, {}
-    for name, lr in (("standard", 0.0003), ("small", 0.00003)):
+    methods = (
+        (("soft", "output", 0.00003), ("ranked", "ranked", 0.00003))
+        if ranking
+        else (("standard", "output", 0.0003), ("small", "output", 0.00003))
+    )
+    for name, objective, lr in methods:
         start = perf_counter()
         candidates, trace = fit_trajectory(
-            train, targets[0], val, targets[1], head, (w, b), "output", seed, lr
+            train, targets[0], val, targets[1], head, (w, b), objective, seed, lr
         )
         seconds[name] = perf_counter() - start
         traces[name] = trace
-        for guard in (False, True) if name == "small" else (False,):
+        guards = (True,) if ranking else (False, True) if name == "small" else (False,)
+        for guard in guards:
             fw, fb, meta = select_checkpoint(candidates, trace, require_kl=guard)
             step = meta["selected"]
-            options["guarded" if guard else name] = (
+            options["guarded" if guard and not ranking else name] = (
                 fw,
                 fb,
                 step,
@@ -106,9 +112,10 @@ if __name__ == "__main__":
     for name in ("source", "corpus", "weights", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
+    parser.add_argument("--ranking", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed)
+    run(args.source, args.corpus, args.weights, args.output, args.seed, args.ranking)

@@ -10,15 +10,22 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, prior):
+def verify(root, prior, ranking=False):
     prior_test = {
         x
-        for file in prior.glob("27*.json")
+        for file in prior.glob("2[78]*.json")
         for x in json.loads(file.read_text())["windows"]["test"]
     }
     rows, seen = [], set()
     digest = None
-    for seed in range(2801, 2806):
+    start_seed = 2901 if ranking else 2801
+    conditions = ("soft", "ranked") if ranking else ("standard", "small")
+    differences = (
+        (("ranked", "soft"), ("ranked", "ridge"), ("soft", "ridge"))
+        if ranking
+        else (("small", "standard"), ("guarded", "small"), ("guarded", "ridge"))
+    )
+    for seed in range(start_seed, start_seed + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
         digest = digest or rec["checkpoint"]
@@ -34,17 +41,21 @@ def verify(root, prior):
         )
         seen.update(test_set)
         traces = rec["validation"]
-        assert traces["standard"][0] == traces["small"][0]
+        assert set(traces) == set(conditions)
+        assert traces[conditions[0]][0] == traces[conditions[1]][0]
         for trace in traces.values():
             assert [r["step"] for r in trace] == [0, 3, 6, 9, 12]
         arms = rec["results"]
-        assert set(arms) == {"ridge", "standard", "small", "guarded"}
+        assert set(arms) == (
+            {"ridge", "soft", "ranked"}
+            if ranking
+            else {"ridge", "standard", "small", "guarded"}
+        )
         for name, arm in arms.items():
             if name != "ridge":
-                trace = traces["standard" if name == "standard" else "small"]
-                eligible = [
-                    r for r in trace if name != "guarded" or r["kl"] <= trace[0]["kl"]
-                ]
+                trace = traces["small" if name == "guarded" else name]
+                guard = ranking or name == "guarded"
+                eligible = [r for r in trace if not guard or r["kl"] <= trace[0]["kl"]]
                 chosen = max(
                     eligible, key=lambda r: (r["agreement"], -r["kl"], -r["step"])
                 )
@@ -93,14 +104,26 @@ def verify(root, prior):
             "wiki_prefix",
             "hand_prefix",
         ):
-            for a, b in (
-                ("small", "standard"),
-                ("guarded", "small"),
-                ("guarded", "ridge"),
-            ):
+            for a, b in differences:
                 row[f"{a}_minus_{b}_{metric}"] = (
                     row[f"{a}_{metric}"] - row[f"{b}_{metric}"]
                 )
+        if ranking:
+            soft, ranked = arms["soft"], arms["ranked"]
+            comparisons = list(
+                zip(
+                    soft["ids"],
+                    ranked["ids"],
+                    rec["teacher"],
+                    soft["rank"],
+                    strict=True,
+                )
+            )
+            row["ranked_rescues"] = sum(a != y and b == y for a, b, y, _ in comparisons)
+            row["ranked_breaks"] = sum(a == y and b != y for a, b, y, _ in comparisons)
+            row["ranked_rescues_from_soft_top100"] = sum(
+                a != y and b == y and rank <= 100 for a, b, y, rank in comparisons
+            )
         rows.append(row)
     write_summary(root, "paired", rows)
 
@@ -109,5 +132,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("prior", type=Path)
+    parser.add_argument("--ranking", action="store_true")
     args = parser.parse_args()
-    verify(args.root, args.prior)
+    verify(args.root, args.prior, args.ranking)

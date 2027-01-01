@@ -219,3 +219,7 @@ With the same affine shape and 12 updates from a common ridge initialization, ou
 ## GPT-2 smaller output updates and KL selection
 
 Reducing the learning rate tenfold lowered held-out teacher KL in every split relative to the standard update and ridge control, and improved Top-100 inclusion by 2.14 pp over ridge. It did not establish a teacher Top-1 gain or a consistent greedy generation gain. The validation KL guard did not change any selection. The next controlled test will combine the stable update with a teacher-winner ranking term to test whether improvements in candidate coverage can translate to Top-1 without losing the distribution fit. [Protocol and results](PHASE7_GPT2_STABLE_READOUT.md).
+
+## GPT-2 winner ranking at the stabilized update rate
+
+The winner hinge changed held-out teacher Top-1 from 26.77% to 26.87% versus soft supervision on the matched final residual readout. It recovered 58 previously missed decisions but broke 56, and all rescued teacher tokens were already in the soft model's Top-100. Distribution and generation differences between arms remain uncertain. The next controlled test will move direct output supervision into low-rank updates of the shared middle transforms and compare with a readout-only control, retaining the same six calls. [Protocol and results](PHASE7_GPT2_RANKED_READOUT.md).
