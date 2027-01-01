@@ -211,3 +211,7 @@ A linear benefit predictor selected 29.01% of held-out corpus tokens for residua
 ## GPT-2 matched-rate routing controls
 
 At identical correction counts, the learned mask averaged 22.55% teacher Top-1 versus 22.42% expected for exact-budget random and 22.50% for the lowest baseline margins. The paired intervals span zero, and the teacher-aware ceiling for choosing between the same two readouts is only 28.65%. Improving this selector alone cannot close the fidelity gap on these decisions. The next experiment will test direct teacher-output supervision for a residual readout at fixed inference shape, using the hidden-state-fit readout as the control. [Protocol and results](PHASE7_GPT2_MATCHED_ROUTING.md).
+
+## GPT-2 direct output residual supervision
+
+With the same affine shape and 12 updates from a common ridge initialization, output supervision averaged 26.09% teacher Top-1 versus 25.83% for hidden supervision and 26.09% for the ridge initialization. Validation KL favored the unchanged ridge in all five output runs. The Top-1 selection picked two updates at step 12, each for a one-position validation gain with worse KL. The next experiment will test a smaller update and a validation KL guard to distinguish unstable output updates from an objective-level limit. The initial inference-tensor autograd failures were preserved and the corrected five retries completed. [Protocol and results](PHASE7_GPT2_OUTPUT_READOUT.md).
