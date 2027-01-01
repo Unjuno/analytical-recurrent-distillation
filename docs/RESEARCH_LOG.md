@@ -227,3 +227,7 @@ The winner hinge changed held-out teacher Top-1 from 26.77% to 26.87% versus sof
 ## GPT-2 matched readout and recurrent update placement
 
 At 393,216 trainable parameters per arm, folded updates to the shared middle blocks improved teacher Top-100 inclusion by 2.50 pp and lowered NLL by 0.111 nats/token relative to an output-side correction. Paired teacher Top-1 remained uncertain and neither matched the 99% target. The middle update preserved shared parameter identity with no extra deployed weights, while the experimental readout added a dense residual map. The next controlled test will split the same trainable budget between both sites and measure whether their candidate and ranking effects combine. [Protocol and results](PHASE7_GPT2_UPDATE_PLACEMENT.md).
+
+## GPT-2 split update budget
+
+At the same 393,216 training parameters, splitting the update across readout and shared middle yielded 24.58% teacher Top-1, versus 24.32% for readout and 23.75% for middle on the same five exploratory splits. Paired intervals against both controls span zero. The split arm lost 2.71 pp of candidate coverage relative to middle in a paired comparison, with a loss in every split. All 870 cached/full choices agreed in the split arm. A subsequent test should hold the middle placement fixed and expand training exposure on fresh splits to test whether limited data and updates explain its low Top-1. [Protocol and results](PHASE7_GPT2_SPLIT_BUDGET.md).
