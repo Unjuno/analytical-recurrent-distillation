@@ -13,7 +13,7 @@ from .gpt2_e2e import train_logits
 from .gpt2_pilot import PROMPTS, decode, paired_stage
 
 
-def run(source, corpus, output, seed, weights_path, calls=6):
+def run(source, corpus, output, seed, weights_path, calls=6, anchored=False):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -28,7 +28,10 @@ def run(source, corpus, output, seed, weights_path, calls=6):
             (("train", 32), ("validation", 8), ("test", 24))
         )
     ]
+    offset = int(anchored)
     boundaries = tuple((12 * i + calls // 2) // calls for i in range(calls))
+    if anchored:
+        boundaries = (1, 3, 4, 6, 8, 10, 11)
     cache = (
         teacher_states(teacher, train[:, :-1], boundaries),
         teacher_states(teacher, val[:, :-1], boundaries),
@@ -37,10 +40,14 @@ def run(source, corpus, output, seed, weights_path, calls=6):
         targets = [
             teacher(x[:, :-1], use_cache=False).logits for x in (train, val, test)
         ]
-    model = paired_stage(teacher, True, calls).eval().requires_grad_(False)
-    for group in range(calls // 2):
+    model = (
+        paired_stage(teacher, True, calls, anchored=anchored)
+        .eval()
+        .requires_grad_(False)
+    )
+    for group in range((calls - 2 * offset) // 2):
         t.manual_seed(seed + group)
-        fit_pair(model, group, *cache, True, seed, 24)
+        fit_pair(model, group, *cache, True, seed, 24, offset=offset)
     local = score(model, targets[2], test)
     t.manual_seed(seed + 5000)
     start = perf_counter()
@@ -54,6 +61,7 @@ def run(source, corpus, output, seed, weights_path, calls=6):
         seed,
         12,
         hard=True,
+        offset=offset,
     )
     seconds = perf_counter() - start
     trained = score(model, targets[2], test)
@@ -81,6 +89,7 @@ def run(source, corpus, output, seed, weights_path, calls=6):
             dict(
                 seed=seed,
                 calls=calls,
+                anchored=anchored,
                 local=local,
                 trained=trained,
                 training=training,
@@ -99,9 +108,20 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=int)
     parser.add_argument("--weights", type=Path)
     parser.add_argument("--calls", type=int, choices=(6, 8), default=6)
+    parser.add_argument("--anchored", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.output, args.seed, args.weights, args.calls)
+    if args.anchored and args.calls != 8:
+        parser.error("--anchored requires --calls 8")
+    run(
+        args.source,
+        args.corpus,
+        args.output,
+        args.seed,
+        args.weights,
+        args.calls,
+        args.anchored,
+    )

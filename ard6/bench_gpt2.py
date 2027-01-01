@@ -27,7 +27,13 @@ def shallow_cache(cache):
 
 @t.inference_mode()
 def benchmark(
-    source, destination, shared_weights=None, length=16, repeats=7, shared8_weights=None
+    source,
+    destination,
+    shared_weights=None,
+    length=16,
+    repeats=7,
+    shared8_weights=None,
+    anchor8_weights=None,
 ):
     destination.mkdir(parents=True)
     teacher = GPT2LMHeadModel.from_pretrained(
@@ -50,6 +56,14 @@ def benchmark(
             depth8_digest = hashlib.file_digest(stream, "sha256").hexdigest()
         models["shared8"] = paired_stage(teacher, True, 8)
         models["shared8"].load_state_dict(t.load(shared8_weights, weights_only=True))
+    anchor8_digest = None
+    if anchor8_weights is not None:
+        with anchor8_weights.open("rb") as stream:
+            anchor8_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        models["anchor8"] = paired_stage(teacher, True, 8, anchored=True)
+        models["anchor8"].load_state_dict(t.load(anchor8_weights, weights_only=True))
+        if shared_weights is None:
+            del models["untied6"], models["shared6"]
     payloads = {}
     for name, model in models.items():
         with tempfile.NamedTemporaryFile() as stream:
@@ -150,11 +164,16 @@ def benchmark(
                 repeats=repeats,
                 length=length,
                 checkpoint_revision=(source / "revision.txt").read_text().strip(),
-                trained=shared_weights is not None,
+                trained=any(
+                    x is not None
+                    for x in (shared_weights, shared8_weights, anchor8_weights)
+                ),
                 shared_checkpoint=shared_weights.name if shared_weights else None,
                 shared_sha256=weights_digest,
                 shared8_checkpoint=shared8_weights.name if shared8_weights else None,
                 shared8_sha256=depth8_digest,
+                anchor8_checkpoint=anchor8_weights.name if anchor8_weights else None,
+                anchor8_sha256=anchor8_digest,
             ),
             indent=2,
         )
@@ -208,6 +227,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--shared-weights", type=Path)
     parser.add_argument("--shared8-weights", type=Path)
+    parser.add_argument("--anchor8-weights", type=Path)
     parser.add_argument("--length", type=int, default=16)
     parser.add_argument("--repeats", type=int, default=7)
     args = parser.parse_args()
@@ -222,4 +242,5 @@ if __name__ == "__main__":
         args.length,
         args.repeats,
         args.shared8_weights,
+        args.anchor8_weights,
     )
