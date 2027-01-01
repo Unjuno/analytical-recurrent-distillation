@@ -15,3 +15,17 @@ done
 python -m ard6.verify_gpt2_generation_gate \
   runs/gpt2-generation-gate-new evidence/p7-gpt2-residual-readout
 ```
+
+## Results
+
+| Selection rule | Teacher Top-1 | Teacher in Top-100 | First generated token match | Mean matching greedy prefix |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen baseline | 21.51% | 77.50% | 18.33% | 0.242 |
+| Corpus validation | 28.80% | 79.64% | 28.33% | 0.383 |
+| Corpus and generation validation | 27.55% | 79.11% | 25.00% | 0.333 |
+
+The greedy constraint altered gain selection in only one split. Seed 2402 selected 0.125 instead of 1.0, preserving the validation prefix sum of four tokens across 12 prompts. On its 24 held-out prompts the constrained gain lost six matching tokens in total compared with the corpus gain. Across all 120 prompts, the new rule improved one prefix and shortened four. Relative to corpus-only selection, mean prefix changed by −0.050 tokens (descriptive paired 95% t interval −0.189 to +0.089), and teacher Top-1 by −1.25 pp (−4.72 to +2.22 pp). Most of the paired observations are exact ties because the gain choices matched. This constraint did not demonstrate improved token generation on test.
+
+The constrained readout still exceeded the frozen baseline by +6.04 pp teacher Top-1 (+2.02 to +10.06), while the mean prefix difference was +0.092 tokens (−0.001 to +0.184). No prompt yielded a six-token match in any condition. The corpus rule yielded longer mean prefixes than the frozen model on this corpus prompt set, whereas a prior experiment saw a regression on five fixed prompts. The study changed both window seeds and prompts, so it does not separate these sources of variation. The measured teacher-forced Top-1 still falls far short of 99%.
+
+All 720 cached/full choices agreed within each arm and the maximum absolute discrepancy was 1.45e−4. Cache occupancy matched the baseline. No test prompt repeated across the five split sets. Two exact full test windows also occurred in the preceding study's test sets, and no exact prompt or window repeated across partitions within a fit. [Raw trials, validation continuations and paired summaries](../evidence/p7-gpt2-generation-gate).
