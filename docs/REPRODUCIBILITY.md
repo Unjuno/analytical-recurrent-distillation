@@ -151,3 +151,13 @@ python -m ard6.bench runs/freeze-new runs/freeze-measure
 python -m ard6.report runs/freeze-measure
 python -m ard6.segment_summary runs/freeze-measure
 ```
+
+## Phase 6l
+
+```bash
+python -m ard6.deep runs/step-bias-new digits --step-bias
+python -m ard6.bench runs/step-bias-new runs/step-bias-measure
+python -m ard6.report runs/step-bias-measure
+python -m ard6.segment_summary runs/step-bias-measure
+python -m ard6.check
+```
