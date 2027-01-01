@@ -15,15 +15,15 @@ from .gpt2_residual_readout import attach
 from .gpt2_state_probes import collect, compare, probe
 
 
-def fit(train, target, val, val_target, head, initial, objective, seed):
+def fit_trajectory(train, target, val, val_target, head, initial, objective, seed, lr):
     w, b = [t.nn.Parameter(x.clone()) for x in initial]
-    opt = t.optim.AdamW((w, b), lr=0.0003, weight_decay=0.0)
+    opt = t.optim.AdamW((w, b), lr=lr, weight_decay=0.0)
     rng = t.Generator().manual_seed(seed)
     with t.no_grad():
         val_logits = F.linear(val_target, head)
         labels = val_logits.argmax(-1)
         probabilities = val_logits.softmax(-1)
-    trace, best = [], None
+    trace, candidates = [], {}
     for step in range(13):
         if step % 3 == 0:
             with t.no_grad():
@@ -35,9 +35,7 @@ def fit(train, target, val, val_target, head, initial, objective, seed):
                 )
                 agreement = int((logits.argmax(-1) == labels).sum())
             trace.append(dict(step=step, agreement=agreement, kl=kl))
-            key = (agreement, -kl, -step)
-            if best is None or key > best[0]:
-                best = (key, w.detach().clone(), b.detach().clone())
+            candidates[step] = (w.detach().clone(), b.detach().clone())
         if step < 12:
             idx = t.randint(len(train), (32,), generator=rng)
             x = train[idx]
@@ -52,7 +50,21 @@ def fit(train, target, val, val_target, head, initial, objective, seed):
             opt.zero_grad()
             loss.backward()
             opt.step()
-    return best[1], best[2], dict(selected=-best[0][2], validation=trace)
+    return candidates, trace
+
+
+def select_checkpoint(candidates, trace, require_kl=False):
+    eligible = (r for r in trace if not require_kl or r["kl"] <= trace[0]["kl"])
+    best = max(eligible, key=lambda r: (r["agreement"], -r["kl"], -r["step"]))
+    w, b = candidates[best["step"]]
+    return w, b, dict(selected=best["step"], validation=trace)
+
+
+def fit(train, target, val, val_target, head, initial, objective, seed):
+    candidates, trace = fit_trajectory(
+        train, target, val, val_target, head, initial, objective, seed, 0.0003
+    )
+    return select_checkpoint(candidates, trace)
 
 
 def run(source, corpus, weights, output, seed):
