@@ -1,4 +1,4 @@
-"""Compare shared and alternating residual biases in a frozen recurrent GPT-2."""
+"""Compare equal-size residual corrections in a frozen recurrent GPT-2."""
 
 import argparse
 import hashlib
@@ -14,7 +14,7 @@ from .gpt2_distill import score, windows
 from .gpt2_pilot import PROMPTS, decode, paired_stage
 
 
-def add_biases(model, alternating):
+def add_biases(model, alternating, input_dependent=False):
     weights = model.transformer.h
     model.step_bias = t.nn.Parameter(t.zeros(2, model.config.n_embd))
 
@@ -22,6 +22,8 @@ def add_biases(model, alternating):
         # The MLP output is added to the residual by GPT2Block.
         def hook(_module, _args, output):
             bias = model.step_bias[group]
+            if input_dependent:
+                bias = bias * _args[0].tanh()
             return output + (bias if sign == 1 else -bias)
 
         return hook
@@ -73,7 +75,7 @@ def fit(model, bias, train, val, targets, seed):
     )
 
 
-def run(source, corpus, weights, output, seed):
+def run(source, corpus, weights, output, seed, input_dependent=False):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -99,7 +101,8 @@ def run(source, corpus, weights, output, seed):
     prompts = [tokenizer(group[0], return_tensors="pt").input_ids for group in PROMPTS]
     expected = [decode(teacher, p, 6)[0] for p in prompts]
     results = {}
-    for name in ("baseline", "shared", "alternating"):
+    modes = ("modulated",) if input_dependent else ("baseline", "shared", "alternating")
+    for name in modes:
         training = None
         seconds = 0
         if name != "baseline":
@@ -109,7 +112,7 @@ def run(source, corpus, weights, output, seed):
                 .requires_grad_(False)
             )
             model.load_state_dict(state)
-            bias = add_biases(model, name == "alternating")
+            bias = add_biases(model, name == "alternating", name == "modulated")
             with t.no_grad():
                 t.testing.assert_close(
                     model(val[:2, :-1], use_cache=False).logits, before, atol=0, rtol=0
@@ -166,9 +169,17 @@ if __name__ == "__main__":
     for name in ("source", "corpus", "weights", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
+    parser.add_argument("--input-dependent", action="store_true")
     args = parser.parse_args()
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed)
+    run(
+        args.source,
+        args.corpus,
+        args.weights,
+        args.output,
+        args.seed,
+        args.input_dependent,
+    )
