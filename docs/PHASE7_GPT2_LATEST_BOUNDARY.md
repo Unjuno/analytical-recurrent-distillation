@@ -19,3 +19,12 @@ python -m ard6.verify_gpt2_global_trajectory \
   --additional-previous evidence/p7-gpt2-global-trajectory \
   --fixed-step --latest-boundary
 ```
+
+## Error check
+
+Let (h_s,h_tinmathbb{R}^{768}) be the paired hidden states of one token at student call 5 and teacher call 11. Let (f_s,f_t:mathbb{R}^{768}ightarrowmathbb{R}^{50257}) denote the remaining final-block and readout maps for that token with their respective earlier-token states held fixed. If the student suffix obeys a local Lipschitz bound (L) in the region between these two input states, then
+[
+|f_s(h_s)-f_t(h_t)|_infty
+le L|h_s-h_t|_2+|f_s(h_t)-f_t(h_t)|_infty.
+]
+The second term includes map differences and the differing context held fixed for each suffix. If the left side is strictly below half of the teacher's logit margin, the teacher argmax is preserved. This is a sufficient per-token condition. The study measures a mean normalized state error and does not estimate either term as a per-token bound. The experiment separately audits decision agreement rather than using reduced MSE to infer it. Greedy continuation is also evaluated separately because divergent history can change both suffix maps.
