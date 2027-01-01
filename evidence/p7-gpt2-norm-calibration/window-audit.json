@@ -1,0 +1,42 @@
+[
+  {
+    "seed": 1901,
+    "hashes": {
+      "train": "989854ecc1fb1aa072e93253f78a3abf7b7e6ec667b1604d1ad3eb168008907c",
+      "validation": "4ea3be5148112aa77cd012e685272e7f999390924f0059260dadbb10da0268f1",
+      "test": "01e15d2a601ac55f845fc539f1fb178d565a8cea8020faa27db9203da0736206"
+    }
+  },
+  {
+    "seed": 1902,
+    "hashes": {
+      "train": "67732cd8f31aa00b00b4c587afbee7ca58a454ec740a82cf05d5990132c2b2d2",
+      "validation": "fa5283666eb080b0af6fefb42ea2a2d9455c79cb8a835cb5b0befd3fa2c982be",
+      "test": "5e75c842e4fdbbdd46d2a2b7164b96839bc6e44c70a9c7d16872536350ea8f79"
+    }
+  },
+  {
+    "seed": 1903,
+    "hashes": {
+      "train": "2b22f729ffda16bc16a6893a1d79c23836865c9819c0ed11e3074801bb032325",
+      "validation": "803e408116e764da990034d2ee55e49a7d65c031600c4eda6b797fb25adf99e7",
+      "test": "f4d196c7fe1a6d93fb724aacff20bfb5191c1af9f2a79ba6837ca70ec7f87cab"
+    }
+  },
+  {
+    "seed": 1904,
+    "hashes": {
+      "train": "0627b8e0ab04a59400a53d62bd7994cfe68b8b9a12eae0eaa2b72d0c77d185a6",
+      "validation": "513e569118ebacd0f31a6818244b1d4a299bae10b1277cedd9974ba18b2afcce",
+      "test": "b867d5c0b3fd2344c5fd48e1d1d6c540a08a9b2e4bfeacd47ee663dccbe6c977"
+    }
+  },
+  {
+    "seed": 1905,
+    "hashes": {
+      "train": "7ef6ca97bb24ca79d16e101e3763190bde8876e397eb129cf18398e57b98431a",
+      "validation": "41ae44a08263cf8a462f24c1835eeeb4a32a533a646a0fb84c87ed8044bd734e",
+      "test": "30ae8f63a27d43e97b90f27c0740ea62eb4071ac6dc2a75743d20cdffde549ae"
+    }
+  }
+]

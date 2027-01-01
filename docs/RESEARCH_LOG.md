@@ -159,3 +159,7 @@ At fixed six-call deployment shape and 48 steps, rank-64 adapters did not improv
 ## GPT-2 folded update spectral ablation
 
 Truncated actual folded updates from the rank-16 and rank-64 seed-1701 checkpoints. One direction retains about 89–93% of matrix energy but loses nearly all teacher-agreement improvement. Two directions recover aggregate agreement while changing many individual decisions. Eight directions recover more than 98% of the original decisions on held-out windows. No deployment compression or generation-fidelity claim follows. [Protocol and results](PHASE7_GPT2_SPECTRAL_ABLATION.md).
+
+## GPT-2 final LayerNorm calibration
+
+On one frozen six-call checkpoint, calibrating the existing output LayerNorm improved NLL and teacher KL in all five sampled calibration sets. Teacher Top-1 rose modestly with uncertainty spanning zero. Greedy prefix fidelity did not improve. The update modifies only the existing 1,536 affine parameters and leaves cache shape unchanged. [Results](PHASE7_GPT2_NORM_CALIBRATION.md).
