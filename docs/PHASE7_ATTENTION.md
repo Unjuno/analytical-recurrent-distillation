@@ -9,3 +9,16 @@ for seed in 1601 1602 1603 1604 1605; do
   OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.transformer_attention runs/attention-new "$seed"
 done
 ```
+
+## Results
+
+All three models achieved 100% accuracy and teacher agreement on all five 1024-example test splits. Across all token positions, cached and full causal Top-1 matched exactly. Maximum absolute logit error across all three models was 2.86e−6. At six tokens, the teacher cache is 6144 bytes per sequence. Both two-stage students use 3072 bytes per sequence. Sharing reduces unique weights from 13,544 in the two-stage untied control to 9256, while both still require a separate cache for each stage.
+
+A separate single-threaded CPU run timed prefill and one cached decode against the same five-token prefix, interleaving model and operation order. Each batch used ten warmups and 41 groups of four invocations. Shared-model prefill speedups averaged 1.72×, 1.85×, 1.94× and 1.86× at batch 1, 8, 32 and 128, respectively. Cached decode averaged 1.83×, 1.87×, 1.95× and 1.86×. These synthetic latency measurements do not include tokenizer, scheduler or variable-length cache management. Cache bytes are counted directly. Process peak memory was not measured.
+
+```bash
+python -m ard6.verify_attention evidence/p7-attention
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_attention evidence/p7-attention
+```
+
+[Checkpoints, raw output, cache audit, and timing samples](../evidence/p7-attention).
