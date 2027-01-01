@@ -23,3 +23,15 @@ python -m ard6.verify_gpt2_anchor6 runs/gpt2-anchor6-new evidence/p7-gpt2-choice
 ```
 
 [Source hashes](PHASE7_GPT2_DISTILL.md) and [eight-call anchor control](PHASE7_GPT2_ANCHOR.md).
+
+## Held-out fidelity
+
+| Model | Teacher Top-1 | NLL (nats/token) | Teacher KL (nats/token) | Mean matching greedy prefix |
+|---|---:|---:|---:|---:|
+| Six calls, fully averaged | 11.51% | 8.57 | 3.62 | 0.32 |
+| Six calls, frozen endpoints | 17.50% | 7.90 | 2.92 | 0.44 |
+| Eight calls, frozen endpoints | 21.72% | 7.60 | 2.57 | 0.56 |
+
+Compared with the fully averaged six-call student, freezing endpoints changed teacher agreement by +5.99 pp (descriptive paired 95% interval −3.24 to +15.21). NLL and KL improved in all five paired runs. Compared with anchored8, mean agreement fell by 4.22 pp (−10.92 to +2.48). The results show a remaining tradeoff: halving calls and KV capacity retained part of the average endpoint gain, while teacher generation fidelity remained low. The frozen six-call student had identical cached and full-prefix Top-1 at all 200 measured generated token positions. Exact-match prefixes remain much shorter than eight tokens. The protocol reuses the same small test samples and prompts and does not support population-level claims.
+
+[Five seed records and paired intervals](../evidence/p7-gpt2-anchor6).
