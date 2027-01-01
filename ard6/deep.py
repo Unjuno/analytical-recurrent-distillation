@@ -59,6 +59,7 @@ def train(
     fitted=False,
     freeze=False,
     step_bias=False,
+    ranking=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -105,6 +106,13 @@ def train(
             "translation_step",
             "translation_mean_init_step",
         )
+    if ranking:
+        modes = (
+            "teacher",
+            "translation_mean_init_step",
+            "translation_match_step",
+            "translation_hinge_step",
+        )
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -130,6 +138,8 @@ def train(
                         else:
                             a[: b.shape[0]].copy_(b)
         initial_mode = mode.removesuffix("_frozen").removesuffix("_step")
+        if mode in ("translation_match_step", "translation_hinge_step"):
+            initial_mode = "translation_mean_init"
         if initial_mode.endswith("_init"):
             initialize_recurrent(net[1], models["teacher"], X, initial_mode)
         if mode.endswith("_frozen"):
@@ -176,6 +186,8 @@ def train(
                     "translation_mean_init_frozen",
                     "translation_step",
                     "translation_mean_init_step",
+                    "translation_match_step",
+                    "translation_hinge_step",
                 )
                 if segment:
                     low = u
@@ -245,6 +257,23 @@ def train(
                         ) / 2
                     else:
                         loss = losses.mean()
+                if mode in ("translation_match_step", "translation_hinge_step"):
+                    reference_pair, classes = ref.topk(2, dim=1)
+                    student_pair = out.gather(1, classes)
+                    teacher_margin = reference_pair[:, 0] - reference_pair[:, 1]
+                    student_margin = student_pair[:, 0] - student_pair[:, 1]
+                    if mode == "translation_match_step":
+                        loss = loss + 0.25 * F.smooth_l1_loss(
+                            student_margin, teacher_margin
+                        )
+                    else:
+                        loss = (
+                            loss
+                            + 0.25
+                            * (teacher_margin.clamp(max=1) - student_margin)
+                            .relu()
+                            .mean()
+                        )
                 if trajectory and not teacher:
                     pairs = [
                         (student_states[j][len(idx) :], teacher_states[k])
@@ -306,13 +335,16 @@ if __name__ == "__main__":
     anneal = "--anneal" in sys.argv
     trajectory = "--trajectory" in sys.argv or anneal
     hybrid = "--hybrid" in sys.argv or trajectory
-    step_bias = "--step-bias" in sys.argv
+    ranking = "--ranking" in sys.argv
+    step_bias = "--step-bias" in sys.argv or ranking
     freeze = "--freeze" in sys.argv
     fitted = "--fitted" in sys.argv or freeze or step_bias
     local = "--local" in sys.argv or hybrid or fitted
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(1201, 1206)
+        range(1301, 1306)
+        if ranking
+        else range(1201, 1206)
         if step_bias
         else range(1101, 1106)
         if freeze
@@ -355,6 +387,7 @@ if __name__ == "__main__":
                     fitted,
                     freeze,
                     step_bias,
+                    ranking,
                 ),
                 f,
             )
