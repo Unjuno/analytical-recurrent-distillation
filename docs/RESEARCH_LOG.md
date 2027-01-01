@@ -167,3 +167,7 @@ On one frozen six-call checkpoint, calibrating the existing output LayerNorm imp
 ## GPT-2 final-block calibration
 
 At equal update counts, adapting four final-block matrices alongside LayerNorm improved NLL and KL on all five matched splits. Teacher Top-1 averaged 25.57% versus 22.92% for LayerNorm calibration. The paired interval includes zero. Mean greedy prefix fell from 0.96 to 0.36 tokens across the same fixed prompts. Cache/full Top-1 remained consistent at all tested positions. The next controlled question is whether output-directed training on student continuations can improve early greedy decisions when confined to these same foldable weights. [Protocol and results](PHASE7_GPT2_FINAL_BLOCK.md).
+
+## GPT-2 student-history final-block calibration
+
+Changing corpus suffixes to fixed student-generated suffixes raised mean greedy prefix from 0.36 to 0.56 tokens, with a descriptive paired interval spanning zero and a median change of zero. Corpus teacher Top-1 fell from 25.57% to 23.23% and KL worsened in all five splits. Cache/full predictions still matched at all tested positions. These results leave the six-call GPT-2 fidelity problem open. A separate next test is whether small step-specific modulation of the reused middle transformations, motivated by the Dense step-bias result, improves fidelity at the same loop depth. [Protocol and results](PHASE7_GPT2_FINAL_ROLLOUT.md).
