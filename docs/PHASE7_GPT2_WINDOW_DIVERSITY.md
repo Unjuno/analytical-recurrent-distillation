@@ -15,3 +15,20 @@ done
 python -m ard6.verify_gpt2_middle_exposure \
   runs/gpt2-window-diversity-new evidence/p7-gpt2-middle-exposure --diversity
 ```
+
+## Results
+
+| Schedule | Teacher Top-1 | Teacher in Top-100 | Teacher KL | WikiText greedy prefix | Hand-written greedy prefix |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen | 22.34% | 78.28% | 2.324 | 0.308 | 1.00 |
+| Common 12-update horizon | 25.21% | 80.36% | 2.123 | 0.450 | 0.68 |
+| Repeat, 24-update horizon | 25.10% | 80.63% | 2.087 | 0.417 | 0.48 |
+| Novel, 24-update horizon | 26.09% | 81.09% | 2.086 | 0.525 | 0.44 |
+
+Using novel windows changed teacher Top-1 by +0.99 pp relative to repetition (descriptive paired 95% interval −0.60 to +2.58 pp), Top-100 by +0.47 pp (−0.23 to +1.17 pp) and teacher KL by −0.001 nats/token (−0.045 to +0.044). The data do not establish a teacher-forced advantage. WikiText matching greedy prefix increased by +0.108 tokens (+0.022 to +0.195), with no split showing a regression relative to repetition. On the five repeated hand-written prompts the mean difference was −0.04 tokens (−0.58 to +0.50). Both 24-update arms were below the frozen baseline on those prompts. The improvement on WikiText does not establish a gain on other prompt families. Teacher Top-1 remains well below 99%.
+
+The common 12-update arms produced identical validation traces, test IDs, ranks and greedy continuations. The 24-update selected models saw an average of 22.8 distinct windows with repetition and 38.4 with novelty, out of 24 and 48 actually used by the full trajectories. One split selected its shared pre-branch checkpoint in both conditions. Each arm matched all 870 cached/full Top-1 choices, and maximum absolute cache/full deviation was 4.12e−4. No exact test windows overlapped across the five current splits or the preceding exposure study. Full fit times ranged from 48.8–73.3 seconds per trajectory under concurrent CPU load. Inference resources were not remeasured.
+
+![Paired readout fidelity before and after changing window exposure](../evidence/p7-gpt2-window-diversity/exposure.png)
+
+[Window schedules, raw trials and paired estimates](../evidence/p7-gpt2-window-diversity).
