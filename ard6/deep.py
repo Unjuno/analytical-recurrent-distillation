@@ -16,7 +16,7 @@ def forward(p, x, trace=False):
     return (logits, h, p["calls"]) if trace else logits
 
 
-def train(task, seed, boundary=False, wide=False, bisect=False):
+def train(task, seed, boundary=False, wide=False, bisect=False, mixture=False):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
     models = {}
@@ -29,6 +29,8 @@ def train(task, seed, boundary=False, wide=False, bisect=False):
     )
     if bisect:
         modes = ("teacher", "random_segment", "bisected_segment")
+    if mixture:
+        modes = (*modes, "mixed_segment")
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -71,23 +73,29 @@ def train(task, seed, boundary=False, wide=False, bisect=False):
                         else u.roll(1, 0)
                     )
                     u = t.cat([u, u.lerp(partner, alpha)])
-                segment = mode in ("random_segment", "bisected_segment")
+                segment = mode in (
+                    "random_segment",
+                    "bisected_segment",
+                    "mixed_segment",
+                )
                 if segment:
                     low = u
                     high = X[neighbors[idx]]
                     origin = train_logits[idx].argmax(1)
-                    for _ in range(5):
-                        fraction = (
-                            0.5
-                            if mode == "bisected_segment"
-                            else t.rand((len(idx), 1), generator=mixgen)
+                    if mode == "mixed_segment":
+                        use_bisection = ((idx + ep) % 2 == 0)[:, None]
+                    else:
+                        use_bisection = t.full(
+                            (len(idx), 1), mode == "bisected_segment"
                         )
+                    for _ in range(5):
+                        draw = t.rand((len(idx), 1), generator=mixgen)
+                        fraction = t.where(use_bisection, 0.5, draw)
                         mid = low.lerp(high, fraction)
                         mid_logits = forward(models["teacher"], mid)
-                        if mode == "bisected_segment":
-                            same = (mid_logits.argmax(1) == origin)[:, None]
-                            low = t.where(same, mid, low)
-                            high = t.where(same, high, mid)
+                        same = (mid_logits.argmax(1) == origin)[:, None]
+                        low = t.where(use_bisection & same, mid, low)
+                        high = t.where(use_bisection & ~same, mid, high)
                     u = t.cat([u, mid])
                 out = forward(p, u)
                 if teacher or mode == "labels":
@@ -143,12 +151,19 @@ if __name__ == "__main__":
     root = Path(sys.argv[1])
     root.mkdir(parents=True, exist_ok=True)
     boundary = "--boundary" in sys.argv
-    bisect = "--bisect" in sys.argv
+    mixture = "--mixture" in sys.argv
+    bisect = "--bisect" in sys.argv or mixture
     seeds = (
-        range(401, 406) if bisect else range(301, 306) if boundary else range(201, 206)
+        range(501, 506)
+        if mixture
+        else range(401, 406)
+        if bisect
+        else range(301, 306)
+        if boundary
+        else range(201, 206)
     )
     for s in seeds:
         task = sys.argv[2]
         print(task, s, flush=True)
         with (root / f"{task}-{s}.pt").open("xb") as f:
-            t.save(train(task, s, boundary, "--wide" in sys.argv, bisect), f)
+            t.save(train(task, s, boundary, "--wide" in sys.argv, bisect, mixture), f)
