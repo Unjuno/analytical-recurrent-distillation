@@ -24,3 +24,19 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.verify_gpt2_norm_calibration 
 ```
 
 The audit checks checkpoint identity, validation-based selection, unchanged parameter counts and exact-match greedy prefixes. The reported paired intervals are descriptive and do not estimate training variability of the frozen recurrent base.
+
+## Results
+
+| Condition | Teacher Top-1 | Next-token NLL | Teacher KL | Mean greedy prefix |
+|---|---:|---:|---:|---:|
+| Frozen base | 21.35% | 7.541 | 2.351 | 1.00 |
+| Hidden-state fit | 22.76% | 7.402 | 2.243 | 0.80 |
+| Logit fit | 22.92% | 7.307 | 2.170 | 0.96 |
+
+The logit fit reduced NLL by 0.234 nats/token (descriptive paired 95% interval −0.275 to −0.193) and KL by 0.181 (−0.208 to −0.153). Its Top-1 change was +1.56 pp (−0.39 to +3.52). Hidden-state fitting also lowered both distribution errors in all five sets, but did not improve free-generation matching. No variant exceeded a two-token matching prefix. Each variant retained all 150 of its own cache/full Top-1 decisions. The window audit found no exact cross-partition duplicate in any run.
+
+The validation rule selected update 32 for all five logit fits and the strongest tested ridge penalty for all five hidden fits. The logit-targeted fit improved distributional quality more than fitting the teacher's hidden coordinates on this one checkpoint. This small affine adjustment did not recover its lost free-generation fidelity. Since it modifies existing parameters, no new computation or state allocation is required. Runtime was not remeasured.
+
+![Paired calibration metrics](../evidence/p7-gpt2-norm-calibration/paired.png)
+
+[Raw trials, choices and window audit](../evidence/p7-gpt2-norm-calibration).
