@@ -135,3 +135,7 @@ Extending the anchored six-call model to 48 global updates raised mean teacher T
 ## GPT-2 fixed-update data pool comparison
 
 Expanded the 48-update six-call student's train pool from 32 to 128 windows. The original five-seed comparison showed no clear change in teacher agreement or free generation. Additional exact-disjoint windows showed higher agreement for one pair of reloaded checkpoints, which cannot establish broader seed robustness. [Protocol and results](PHASE7_GPT2_DATA.md).
+
+## GPT-2 fixed student-rollout supervision
+
+At fixed updates, replacing corpus suffixes with starting-student greedy continuations improved teacher agreement on separately generated rollout suffixes by 8.33 pp. Corpus agreement did not improve and free generation matched the teacher for fewer tokens on average. The comparison uses five optimization seeds with the same one starting checkpoint. [Protocol and results](PHASE7_GPT2_ROLLOUT.md).
