@@ -147,3 +147,7 @@ On five new input-window sets for one trained checkpoint, restoring the early te
 ## GPT-2 asymmetric teacher span allocation
 
 Under the same six-call graph, assigning four early and six late teacher blocks to the two shared pairs raised teacher-forced agreement from 23.80% to 24.79% across five matched seeds. Free generation still diverged early. Additional exact-disjoint input windows for the reloaded seed-1701 checkpoint pair showed a similar direction but higher hidden-state error. [Protocol and limits](PHASE7_GPT2_ASYMMETRIC.md).
+
+## GPT-2 asymmetric call count at fixed teacher spans
+
+Reallocated the middle calls from 2+2 to 3+1 while retaining both anchors and the same 5+5 teacher spans. Mean agreement increased 0.52 pp with a descriptive interval crossing zero, and mean greedy prefix did not change. Cache consistency held at all measured decode positions. [Protocol and results](PHASE7_GPT2_CALL_ALLOCATION.md).

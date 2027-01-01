@@ -35,3 +35,9 @@ The adapter refactor was checked on a small random GPT-2 model by comparing para
 The mean paired agreement change was +0.52 pp (descriptive 95% interval −0.55 to +1.59). Paired KL and NLL differences were −0.111 and −0.116 nats/token, and both intervals crossed zero. Free generation did not improve on average. All 200 cache/full internal Top-1 comparisons matched for each arm. Both students have 67,736,832 deployed parameters, six calls, and the same KV tensor shapes. These measurements do not establish that allocating an additional early call improves fidelity at fixed total depth. The earlier teacher restoration result demonstrated sensitivity to the whole early span, while this run changes the approximation of both spans under a fixed budget.
 
 [Paired seed records and intervals](../evidence/p7-gpt2-call-allocation).
+
+## Reload check
+
+Both reloaded seed-1701 students reproduced their recorded original test Top-1 IDs and exactly preserved the frozen endpoints. In the alternate evaluation windows agreement averaged 20.21% for 2+2 and 21.88% for 3+1, a paired +1.67 pp (descriptive interval −0.37 to +3.71). Relative final-state MSE increased from 0.174 to 0.214. This secondary result varies input sets for one trained checkpoint pair and is not another replication over training seeds. No inference timing was repeated for the two schedules.
+
+[Alternate-window results and checkpoint identities](../evidence/p7-gpt2-call-allocation).
