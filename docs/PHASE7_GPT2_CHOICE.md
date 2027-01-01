@@ -19,3 +19,11 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m ard6.bench_gpt2 \
 ```
 
 [Source revisions and dataset checksums](PHASE7_GPT2_DISTILL.md).
+
+Rebuild the paired seed table with:
+
+```bash
+python -m ard6.verify_gpt2_choice evidence/p7-gpt2-choice evidence/p7-gpt2-e2e
+```
+
+The audit checks identical local starting predictions, the recorded validation selection, and reported greedy prefixes. Intervals use paired seed differences with four degrees of freedom and are descriptive.
