@@ -46,6 +46,7 @@ The staged extension evaluated a shared Transformer FFN, causal attention, and G
 
 - [Transformer FFN pilot](docs/PHASE7_FFN.md) and [causal-attention cache checks](docs/PHASE7_ATTENTION.md).
 - [Six-call GPT-2 distillation and multi-token KV checks](docs/PHASE7_GPT2_BUDGET.md).
+- [Train-only decision-direction distillation and held-out GPT-2 results](docs/PHASE7_GPT2_DIRECTIONAL_DISTILL.md).
 - [CPU latency and peak tensor estimates](docs/PHASE7_GPT2_INPUT_MODULATION.md#cpu-resource-results).
 - [Candidate recall limits](docs/PHASE7_GPT2_DECISION_AUDIT.md), [autoregressive sensitivity](docs/PHASE7_GPT2_PROMPT_SENSITIVITY.md), and [readout stabilization](docs/PHASE7_GPT2_STABLE_READOUT.md).
 

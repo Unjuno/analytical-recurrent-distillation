@@ -267,3 +267,7 @@ At 24 updates over five fresh CPU splits, latest-only supervision changed teache
 ## GPT-2 terminal suffix sensitivity
 
 In a five-set frozen-checkpoint Oracle, the gradient component of the teacher state correction recovered 72 of 86 original next-token misses. The equal-norm and equal-state-error controls recovered none. The margin contrast versus the equal-norm control was +9.33 logits [7.87, 10.79]. The full-state swap matched 120 of 120 teacher winners. Training-only directional supervision is the next test of whether the signal generalizes when the teacher is absent from inference. [Protocol and results](PHASE7_GPT2_SUFFIX_SENSITIVITY.md).
+
+## GPT-2 train-only decision-direction distillation
+
+On five fresh CPU splits at 24 updates, replacing the call-5 MSE penalty with a train-only fixed-margin projection changed teacher Top-1 by +0.31 pp [−0.91, +1.53] across positions and −1.67 pp [−4.50, +1.17] at the supervised position. WikiText greedy prefix and candidate recall differences were inconclusive. All measured cache decisions matched uncached execution. The next experiment will instrument projected train and validation error to separate fit failure from transfer failure, and test whether distributing the supervised positions changes the result. [Protocol and results](PHASE7_GPT2_DIRECTIONAL_DISTILL.md).
