@@ -49,4 +49,4 @@ The staged extension evaluated a shared Transformer FFN, causal attention, and G
 - [CPU latency and peak tensor estimates](docs/PHASE7_GPT2_INPUT_MODULATION.md#cpu-resource-results).
 - [Candidate recall limits](docs/PHASE7_GPT2_DECISION_AUDIT.md), [autoregressive sensitivity](docs/PHASE7_GPT2_PROMPT_SENSITIVITY.md), and [readout stabilization](docs/PHASE7_GPT2_STABLE_READOUT.md).
 
-The six-call GPT-2 students reduce block depth and KV capacity relative to the 12-block teacher. Some measured CPU configurations also reduce latency and estimated peak tensor storage. Teacher Top-1 and greedy continuation fidelity remain far below the research targets. [Research chronology](docs/RESEARCH_LOG.md).
+The six-call GPT-2 students reduce block depth and KV capacity relative to the 12-block teacher. Some measured CPU configurations also reduce latency and estimated peak tensor storage. Teacher Top-1 and greedy continuation fidelity remain far below the research targets. [Research chronology](docs/RESEARCH_LOG.md) · [Cross-stage manuscript](docs/ARD_MANUSCRIPT.md).

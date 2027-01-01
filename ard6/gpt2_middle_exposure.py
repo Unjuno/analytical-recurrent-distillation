@@ -1,0 +1,165 @@
+"""Factorially vary data-pool size and update count for shared GPT-2 adapters."""
+
+import argparse
+import hashlib
+import json
+from itertools import combinations
+from pathlib import Path
+
+import torch as t
+from transformers import AutoTokenizer, GPT2LMHeadModel
+
+from .gpt2_distill import attach_adapters, fold_adapters, windows
+from .gpt2_generation_gate import generate
+from .gpt2_matched_routing import load_student
+from .gpt2_pilot import PROMPTS
+from .gpt2_state_probes import compare
+from .gpt2_update_placement import fit_budgets, generate_cases, restore
+
+
+def run(source, corpus, weights, output, seed):
+    tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
+    teacher = (
+        GPT2LMHeadModel.from_pretrained(
+            source, local_files_only=True, attn_implementation="eager"
+        )
+        .eval()
+        .requires_grad_(False)
+    )
+    data = {
+        name: windows(corpus, tok, name, seed + i * 10000, n)
+        for i, (name, n) in enumerate(
+            (("train", 128), ("validation", 12), ("test", 24))
+        )
+    }
+    hashes = {
+        name: [hashlib.sha256(row.numpy().tobytes()).hexdigest() for row in part]
+        for name, part in data.items()
+    }
+    assert not any(set(a) & set(b) for a, b in combinations(hashes.values(), 2))
+    actual = data["test"][:, 1:].flatten()
+    groups = dict(
+        wiki=[data["test"][:, :8]],
+        hand=[tok(g[0], return_tensors="pt").input_ids for g in PROMPTS],
+    )
+
+    schedules = {}
+    for size in (32, 128):
+        rng = t.Generator().manual_seed(seed)
+        schedules[size] = [t.randint(size, (2,), generator=rng) for _ in range(24)]
+    used = sorted(
+        {int(i) for schedule in schedules.values() for batch in schedule for i in batch}
+    )
+    with t.no_grad():
+        val_ref = teacher(data["validation"][:, :-1], use_cache=False).logits
+        end = teacher.transformer(
+            data["test"][:, :-1], use_cache=False
+        ).last_hidden_state.flatten(0, 1)
+        target = teacher.lm_head(end)
+        train_ref = {}
+        for chunk in t.tensor(used).split(4):
+            states = teacher(data["train"][chunk, :-1], use_cache=False).logits
+            train_ref.update(
+                {int(i): value for i, value in zip(chunk, states, strict=True)}
+            )
+        expected = {
+            k: [generate(teacher, p)["tokens"] for p in prompts]
+            for k, prompts in groups.items()
+        }
+        base = load_student(source, weights).requires_grad_(False)
+        h = base.transformer(
+            data["test"][:, :-1], use_cache=False
+        ).last_hidden_state.flatten(0, 1)
+        baseline = compare(base.lm_head(h), target, actual, h, end)
+        baseline.update(fit=None, generation=generate_cases(base, groups, expected))
+    del teacher, base
+
+    results = dict(baseline=baseline)
+    for size, schedule in schedules.items():
+        model = load_student(source, weights).requires_grad_(False)
+        blocks = model.transformer.h
+        t.manual_seed(seed + 5000)
+        attached = attach_adapters(blocks[1:3], True, rank=16) + attach_adapters(
+            blocks[3:5], True, rank=16
+        )
+        params = [p for p in model.parameters() if p.requires_grad]
+        unique = sorted({int(i) for batch in schedule for i in batch})
+        indices = {value: index for index, value in enumerate(unique)}
+        tokens = {"train": data["train"][unique], "validation": data["validation"]}
+        local = [t.tensor([indices[int(i)] for i in batch]) for batch in schedule]
+
+        def predict(part, index):
+            return model(tokens[part][index, :-1], use_cache=False).logits
+
+        fitted = fit_budgets(
+            predict,
+            params,
+            t.stack([train_ref[i] for i in unique]),
+            val_ref,
+            local,
+            (12, 24),
+        )
+        with t.inference_mode():
+            evaluated = {}
+            for budget, (report, values) in fitted.items():
+                report["draws"] = [batch.tolist() for batch in schedule[:budget]]
+                chosen = report["selected"]
+                if chosen not in evaluated:
+                    restore(params, values)
+                    before = predict("validation", slice(0, 2))
+                    folded = load_student(source, weights).requires_grad_(False)
+                    # Rebuild the identical tied factors before folding the selected copy.
+                    fblocks = folded.transformer.h
+                    fad = attach_adapters(
+                        fblocks[1:3], True, rank=16
+                    ) + attach_adapters(fblocks[3:5], True, rank=16)
+                    restore([p for p in folded.parameters() if p.requires_grad], values)
+                    fold_adapters(fad)
+                    t.testing.assert_close(
+                        folded(data["validation"][:2, :-1], use_cache=False).logits,
+                        before,
+                        atol=4e-4,
+                        rtol=5e-5,
+                    )
+                    for i in (1, 3):
+                        assert {id(p) for p in fblocks[i].parameters()} == {
+                            id(p) for p in fblocks[i + 1].parameters()
+                        }
+                    hidden = folded.transformer(
+                        data["test"][:, :-1], use_cache=False
+                    ).last_hidden_state.flatten(0, 1)
+                    result = compare(
+                        folded.lm_head(hidden), target, actual, hidden, end
+                    )
+                    result["generation"] = generate_cases(folded, groups, expected)
+                    evaluated[chosen] = result
+                results[f"pool{size}_steps{budget}"] = dict(
+                    evaluated[chosen], fit=report
+                )
+    with weights.open("rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    record = dict(
+        seed=seed,
+        checkpoint=digest,
+        windows=hashes,
+        teacher=target.argmax(-1).tolist(),
+        actual=actual.tolist(),
+        expected=expected,
+        results=results,
+    )
+    (output / f"{seed}.json").write_text(
+        json.dumps(record, separators=(",", ":")) + chr(10)
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    for name in ("source", "corpus", "weights", "output"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("seed", type=int)
+    args = parser.parse_args()
+    t.set_num_threads(1)
+    args.output.mkdir(parents=True, exist_ok=True)
+    if (args.output / f"{args.seed}.json").exists():
+        parser.error("seed already recorded")
+    run(args.source, args.corpus, args.weights, args.output, args.seed)
