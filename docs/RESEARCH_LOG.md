@@ -195,3 +195,7 @@ Call-3 and final-state residual readouts both improved teacher-forced Top-1 and 
 ## GPT-2 greedy generation constraint on gain selection
 
 Adding a validation constraint on mean greedy-prefix fidelity changed gain selection in only one of five splits. The alternative gain passed validation but lost six matching tokens on that split's 24 test prompts. Across all split sets, the mean prefix was 0.333 tokens for gated selection versus 0.383 for corpus-only selection and 0.242 for the frozen baseline. The next test will compare prompt families and starting-context lengths under the same fitted variants to distinguish selection instability from sensitivity to the evaluation histories. [Protocol and results](PHASE7_GPT2_GENERATION_GATE.md).
+
+## GPT-2 prompt sensitivity at fixed gains
+
+At fixed fitted readouts, the corpus-selected correction changed mean matching prefix by −0.075, 0 and +0.100 tokens across paired WikiText contexts of 4, 8 and 16 tokens. The interval of the length interaction spans zero. The same correction lost 0.300 tokens on the fixed hand-written suite, with the decrease also present outside the five frequently reused prompts. The next test will compare a teacher-free, token-local margin constraint with a fixed global gain to see whether it can retain confidence on strong baseline decisions while allowing correction on weaker ones. [Protocol and results](PHASE7_GPT2_PROMPT_SENSITIVITY.md).

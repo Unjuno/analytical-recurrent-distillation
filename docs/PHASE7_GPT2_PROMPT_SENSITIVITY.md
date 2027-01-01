@@ -15,3 +15,26 @@ done
 python -m ard6.verify_gpt2_prompt_sensitivity \
   runs/gpt2-prompt-sensitivity-new evidence/p7-gpt2-generation-gate
 ```
+
+## Results
+
+Mean number of matching tokens out of six:
+
+| Evaluation contexts | Frozen baseline | Corpus-selected gain | Generation-constrained gain |
+| --- | ---: | ---: | ---: |
+| WikiText, 4 tokens | 0.563 | 0.488 | 0.488 |
+| WikiText, 8 tokens | 0.313 | 0.313 | 0.313 |
+| WikiText, 16 tokens | 0.188 | 0.288 | 0.288 |
+| All 20 hand-written prompts | 0.600 | 0.300 | 0.370 |
+| Five previously repeated hand-written examples | 1.000 | 0.680 | 0.720 |
+| Other 15 hand-written examples | 0.467 | 0.173 | 0.253 |
+
+For corpus-selected gains, the paired effect relative to the frozen model changed from −0.075 tokens at WikiText length 4 to +0.100 at length 16. The corresponding difference in effects was +0.175 tokens (descriptive paired 95% t interval −0.067 to +0.417). The data do not establish a length benefit. The teacher itself changed its first choice on 41 of 80 windows when shifting from 4 to 8 tokens, and on 41 of 80 when shifting from 4 to 16. The reference continuation depends on history even when the endpoint is held fixed.
+
+On the fixed hand-written suite, the corpus-selected gain lost 0.300 matching tokens versus the frozen baseline (−0.416 to −0.184 across splits). The drop also occurred on the 15 examples outside the five previously repeated prompts (−0.293, interval −0.388 to −0.199). The generation constraint changed the gain in just one split, with no prefix change on that split's 48 WikiText length/prompt cases and a net gain of seven prefix tokens on its 20 hand-written cases compared to corpus-only selection. Both corrected models still averaged fewer matching tokens than the frozen model on the full hand-written suite. These observations show sensitivity to the evaluated histories; differences in prompt family and length are confounded in the hand-written versus WikiText contrast.
+
+The 80 new WikiText windows were exactly disjoint across splits and from their respective fitted/selected windows. No condition produced a six-token match. All 2,040 cached/full choices agreed within each arm, including evaluation of identical gains where the two rules selected the same value. Maximum absolute cached/full logit difference was 2.37e−4. No inference speed or peak memory was remeasured.
+
+![Paired changes with context length](../evidence/p7-gpt2-prompt-sensitivity/context-interaction.png)
+
+[Raw continuations, cache checks and paired summaries](../evidence/p7-gpt2-prompt-sensitivity).
