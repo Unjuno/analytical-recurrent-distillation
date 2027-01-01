@@ -25,6 +25,7 @@ def run(
     steps=12,
     train_windows=32,
     early_span=5,
+    allocation=None,
 ):
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -44,7 +45,7 @@ def run(
     boundaries = tuple((12 * i + calls // 2) // calls for i in range(calls))
     if anchored:
         boundaries = (
-            anchored_six_boundaries(early_span)
+            anchored_six_boundaries(early_span, allocation or (2, 2))
             if calls == 6
             else (1, 3, 4, 6, 8, 10, 11)
         )
@@ -69,13 +70,22 @@ def run(
                 ).logits
             targets.append(logits)
     model = (
-        paired_stage(teacher, True, calls, anchored=anchored, early_span=early_span)
+        paired_stage(
+            teacher,
+            True,
+            calls,
+            anchored=anchored,
+            early_span=early_span,
+            allocation=allocation,
+        )
         .eval()
         .requires_grad_(False)
     )
     for group in range((calls - 2 * offset) // 2):
         t.manual_seed(seed + group)
-        fit_pair(model, group, *cache, True, seed, 24, offset=offset)
+        fit_pair(
+            model, group, *cache, True, seed, 24, offset=offset, allocation=allocation
+        )
     local = score(model, targets[2], test)
     t.manual_seed(seed + 5000)
     start = perf_counter()
@@ -90,6 +100,7 @@ def run(
         steps,
         hard=True,
         offset=offset,
+        allocation=allocation,
     )
     seconds = perf_counter() - start
     trained = score(model, targets[2], test)
@@ -120,6 +131,7 @@ def run(
                 steps=steps,
                 train_windows=train_windows,
                 early_span=early_span,
+                allocation=allocation,
                 teacher_boundaries=boundaries,
                 window_hashes={
                     name: sha256(v.numpy().tobytes()).hexdigest()
@@ -153,7 +165,10 @@ if __name__ == "__main__":
     parser.add_argument("--steps", type=int, default=12)
     parser.add_argument("--train-windows", type=int, default=32)
     parser.add_argument("--early-span", type=int, choices=(4, 5), default=5)
+    parser.add_argument("--early-three", action="store_true")
     args = parser.parse_args()
+    if args.early_three and not (args.calls == 6 and args.anchored):
+        parser.error("--early-three requires anchored six-call mode")
     if args.early_span != 5 and not (args.calls == 6 and args.anchored):
         parser.error("--early-span requires anchored six-call mode")
     if args.train_windows < 4:
@@ -175,4 +190,5 @@ if __name__ == "__main__":
         args.steps,
         args.train_windows,
         args.early_span,
+        (3, 1) if args.early_three else None,
     )

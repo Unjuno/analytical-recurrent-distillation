@@ -1,0 +1,7 @@
+{
+  "training_seed": 1701,
+  "checkpoint_sha256": {
+    "sym": "09d725c6f86fbfe968baa1dbced1c5ca75f5f3070868e974fe1e7a71a46b249f",
+    "asym": "5b492c60efd51d46a45a316d592b0f368a2488e977101c740a936d4e5d921629"
+  }
+}
