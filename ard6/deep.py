@@ -18,6 +18,30 @@ def forward(p, x, trace=False, states=None):
     return (logits, h, p["calls"]) if trace else logits
 
 
+@t.no_grad()
+def initialize_recurrent(block, teacher, inputs, mode):
+    layers = teacher["layers"]
+    if mode == "translation_mean_init":
+        block.weight.copy_(t.stack([w for w, _ in layers[1:-1]]).mean(0))
+        block.bias.copy_(t.stack([b for _, b in layers[1:-1]]).mean(0))
+        return
+    states = [F.linear(inputs, *layers[0]).relu()]
+    forward(teacher, inputs, states=states)
+    boundaries = (0, 3, 5, 8)
+    source = t.cat([states[i] for i in boundaries[:-1]]).double()
+    target = (
+        4
+        * t.cat(
+            [states[j] - states[i] for i, j in zip(boundaries, boundaries[1:])]
+        ).double()
+    )
+    design = F.pad(source, (0, 1), value=1)
+    penalty = 0.01 * t.eye(design.shape[1], dtype=design.dtype)
+    solution = t.linalg.solve(design.T @ design + penalty, design.T @ target)
+    block.weight.copy_(solution[:-1].T)
+    block.bias.copy_(solution[-1])
+
+
 def train(
     task,
     seed,
@@ -29,6 +53,7 @@ def train(
     hybrid=False,
     trajectory=False,
     anneal=False,
+    fitted=False,
 ):
     x, y, c, (tr, va, te) = split(task, seed)
     X, Y, V = x[tr], y[tr], x[va]
@@ -52,6 +77,13 @@ def train(
         modes = ("teacher", "translation", "translation_final", "translation_path")
     if anneal:
         modes = ("teacher", "translation", "translation_path", "translation_anneal")
+    if fitted:
+        modes = (
+            "teacher",
+            "translation",
+            "translation_mean_init",
+            "translation_ridge_init",
+        )
     for mode in modes:
         width = 192 if wide and mode != "teacher" and mode != "shallow" else 128
         start = perf_counter()
@@ -76,6 +108,8 @@ def train(
                             a[: b.shape[0], : b.shape[1]].copy_(b)
                         else:
                             a[: b.shape[0]].copy_(b)
+        if mode.endswith("_init"):
+            initialize_recurrent(net[1], models["teacher"], X, mode)
         opt = t.optim.AdamW(net.parameters(), lr=0.003)
         epochs = 30 if task == "shell" else 60
         scheduler = t.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
@@ -105,6 +139,8 @@ def train(
                     "translation_final",
                     "translation_path",
                     "translation_anneal",
+                    "translation_mean_init",
+                    "translation_ridge_init",
                 )
                 if segment:
                     low = u
@@ -231,10 +267,13 @@ if __name__ == "__main__":
     anneal = "--anneal" in sys.argv
     trajectory = "--trajectory" in sys.argv or anneal
     hybrid = "--hybrid" in sys.argv or trajectory
-    local = "--local" in sys.argv or hybrid
+    fitted = "--fitted" in sys.argv
+    local = "--local" in sys.argv or hybrid or fitted
     bisect = "--bisect" in sys.argv or mixture or local
     seeds = (
-        range(901, 906)
+        range(1001, 1006)
+        if fitted
+        else range(901, 906)
         if anneal
         else range(801, 806)
         if trajectory
@@ -268,6 +307,7 @@ if __name__ == "__main__":
                     hybrid,
                     trajectory,
                     anneal,
+                    fitted,
                 ),
                 f,
             )

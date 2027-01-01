@@ -15,11 +15,14 @@ def report(root):
     hybrid = (root / "digits-701.json").exists()
     trajectory = (root / "digits-801.json").exists()
     anneal = (root / "digits-901.json").exists()
-    trajectory = trajectory or anneal
+    fitted = (root / "digits-1001.json").exists()
+    trajectory = trajectory or anneal or fitted
     boundary = boundary or bisect or mixture or local or hybrid or trajectory
     deep = deep or boundary
     first = (
-        901
+        1001
+        if fitted
+        else 901
         if anneal
         else 801
         if trajectory

@@ -27,6 +27,10 @@ def summarize(root):
     if anneal:
         seeds = range(901, 906)
         methods = ("translation", "translation_path", "translation_anneal")
+    fitted = (root / "digits-1001.json").exists()
+    if fitted:
+        seeds = range(1001, 1006)
+        methods = ("translation", "translation_mean_init", "translation_ridge_init")
     table = []
     for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
@@ -64,7 +68,7 @@ def summarize(root):
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
     for method, baseline in (
         [(m, methods[0]) for m in methods[1:]]
-        if local or hybrid or trajectory or anneal
+        if local or hybrid or trajectory or anneal or fitted
         else [(methods[-1], b) for b in methods[:2]]
     ):
         delta = np.array([agreement[s, method] - agreement[s, baseline] for s in seeds])
