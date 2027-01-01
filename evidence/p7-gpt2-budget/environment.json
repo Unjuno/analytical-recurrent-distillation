@@ -1,0 +1,13 @@
+{
+  "cpu": [
+    "model name\t: AMD EPYC 9V74 80-Core Processor",
+    "cpu MHz\t\t: 2596.138"
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "quota": "400000 100000",
+  "device": "CPU",
+  "dtype": "float32",
+  "intraop_threads": 1,
+  "concurrent_training_seeds": 5,
+  "timing_note": "Wall times include concurrent runs; no new deployment latency measurement."
+}
