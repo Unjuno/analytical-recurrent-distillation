@@ -203,3 +203,7 @@ At fixed fitted readouts, the corpus-selected correction changed mean matching p
 ## GPT-2 token-local margin routing
 
 A student-margin threshold matched the fixed correction's 26.93% teacher Top-1 while applying corrections to 86.67% of held-out corpus positions. It protected two cases that fixed correction broke and missed two cases fixed correction rescued. Free generation was nearly unchanged relative to fixed correction and still worse than the frozen baseline on the repeatedly used hand-written prompts. The next test is a pre-projection router trained offline on whether the correction helps or hurts. It can choose a residual gain from the hidden state before the tied vocabulary projection, avoiding the prototype's duplicate projection. [Protocol and results](PHASE7_GPT2_MARGIN_ROUTING.md).
+
+## GPT-2 routing before vocabulary projection
+
+A linear benefit predictor selected 29.01% of held-out corpus tokens for residual correction, using one vocabulary projection per call. Teacher Top-1 fell from 25.52% fixed to 22.55% routed. The router preserved more of the frozen student's matching prefix on the five fixed hand-written prompts, while WikiText mean prefix differed by −0.05 tokens from fixed correction. It retained 50 of 161 fixed rescues and avoided 54 of 74 failures. A follow-up should compare the learned masks with matched-rate random masks and margin controls on exactly the same fitted corrections, isolating routing skill from the effect of using fewer corrections. [Protocol and results](PHASE7_GPT2_HIDDEN_ROUTING.md).
