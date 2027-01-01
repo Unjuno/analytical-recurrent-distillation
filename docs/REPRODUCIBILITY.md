@@ -171,3 +171,12 @@ python -m ard6.report runs/ranking-measure
 python -m ard6.segment_summary runs/ranking-measure
 python -m ard6.ranking_errors runs/ranking-measure
 ```
+
+## Phase 6n
+
+```bash
+python -m ard6.calibrate runs/calibration-new
+python -m ard6.bench runs/calibration-new runs/calibration-measure
+python -m ard6.report runs/calibration-measure
+python -m ard6.segment_summary runs/calibration-measure
+```
