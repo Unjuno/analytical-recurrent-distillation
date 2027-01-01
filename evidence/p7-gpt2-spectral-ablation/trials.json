@@ -1,0 +1,1946 @@
+{
+  "torch": "2.16.0+cpu",
+  "checkpoint_hashes": {
+    "16": "09d725c6f86fbfe968baa1dbced1c5ca75f5f3070868e974fe1e7a71a46b249f",
+    "64": "c9c6975f0406ac609038a04592aca227571d2eef248079163dafc58757b2411f"
+  },
+  "input_hashes": {
+    "3201": "734b7424d9acbfa1ce5ddd61f2508e3fa27eb1bf3cfa26d3133451304eadabaa",
+    "3202": "1eb9fa522916ed7f12d66ee8d497de578751c84a42c29d95fcc0974f6b9f8318",
+    "3203": "fd555312556847723bcbb4f26f3cef6747ea160c7b5d57a0b551d5512225320f",
+    "3204": "abd085aa6cb0661669242ea247076b9543485b358104deecf091858ded8e2c69",
+    "3205": "39879e09edde82edd8c88c7582cfc98b4eb5bbea3cb0abf15812f6cc5b979141"
+  },
+  "rows": [
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "seed": 3201,
+      "checkpoint_agreement": 0.25390625,
+      "agreement": 0.15625,
+      "nll": 7.7726216316223145,
+      "kl": 2.7664709091186523,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "seed": 3202,
+      "checkpoint_agreement": 0.28125,
+      "agreement": 0.16015625,
+      "nll": 7.811557769775391,
+      "kl": 2.9483892917633057,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "seed": 3203,
+      "checkpoint_agreement": 0.35546875,
+      "agreement": 0.15234375,
+      "nll": 7.742916107177734,
+      "kl": 2.9113192558288574,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "seed": 3204,
+      "checkpoint_agreement": 0.3203125,
+      "agreement": 0.1484375,
+      "nll": 7.989387512207031,
+      "kl": 2.8394899368286133,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "seed": 3205,
+      "checkpoint_agreement": 0.32421875,
+      "agreement": 0.15625,
+      "nll": 7.670343399047852,
+      "kl": 2.6560111045837402,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "seed": 3201,
+      "checkpoint_agreement": 0.54296875,
+      "agreement": 0.15625,
+      "nll": 8.025750160217285,
+      "kl": 3.0562093257904053,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "seed": 3202,
+      "checkpoint_agreement": 0.55078125,
+      "agreement": 0.15234375,
+      "nll": 8.278229713439941,
+      "kl": 3.2224538326263428,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "seed": 3203,
+      "checkpoint_agreement": 0.5546875,
+      "agreement": 0.1484375,
+      "nll": 8.147079467773438,
+      "kl": 3.26959228515625,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "seed": 3204,
+      "checkpoint_agreement": 0.57421875,
+      "agreement": 0.1796875,
+      "nll": 8.33336067199707,
+      "kl": 3.093262195587158,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "seed": 3205,
+      "checkpoint_agreement": 0.5078125,
+      "agreement": 0.12890625,
+      "nll": 8.005168914794922,
+      "kl": 2.884500026702881,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "seed": 3201,
+      "checkpoint_agreement": 0.828125,
+      "agreement": 0.25,
+      "nll": 7.385460376739502,
+      "kl": 2.3230278491973877,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "seed": 3202,
+      "checkpoint_agreement": 0.82421875,
+      "agreement": 0.1953125,
+      "nll": 7.502712726593018,
+      "kl": 2.377350091934204,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "seed": 3203,
+      "checkpoint_agreement": 0.7734375,
+      "agreement": 0.22265625,
+      "nll": 7.402954578399658,
+      "kl": 2.457005739212036,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "seed": 3204,
+      "checkpoint_agreement": 0.8359375,
+      "agreement": 0.26953125,
+      "nll": 7.672822952270508,
+      "kl": 2.3203604221343994,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "seed": 3205,
+      "checkpoint_agreement": 0.828125,
+      "agreement": 0.23828125,
+      "nll": 7.383825302124023,
+      "kl": 2.0550410747528076,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "seed": 3201,
+      "checkpoint_agreement": 0.98828125,
+      "agreement": 0.265625,
+      "nll": 7.370151519775391,
+      "kl": 2.316896915435791,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "seed": 3202,
+      "checkpoint_agreement": 0.9921875,
+      "agreement": 0.19921875,
+      "nll": 7.48207950592041,
+      "kl": 2.3733553886413574,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "seed": 3203,
+      "checkpoint_agreement": 0.9921875,
+      "agreement": 0.23828125,
+      "nll": 7.349799156188965,
+      "kl": 2.415633201599121,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "seed": 3204,
+      "checkpoint_agreement": 0.99609375,
+      "agreement": 0.25390625,
+      "nll": 7.618619441986084,
+      "kl": 2.3080174922943115,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "seed": 3205,
+      "checkpoint_agreement": 0.984375,
+      "agreement": 0.23046875,
+      "nll": 7.35852575302124,
+      "kl": 2.048393726348877,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "seed": 3201,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.265625,
+      "nll": 7.366664409637451,
+      "kl": 2.312912940979004,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "seed": 3202,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.19921875,
+      "nll": 7.478163242340088,
+      "kl": 2.3699679374694824,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "seed": 3203,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.2421875,
+      "nll": 7.346083164215088,
+      "kl": 2.411689519882202,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "seed": 3204,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.25390625,
+      "nll": 7.615887641906738,
+      "kl": 2.30431866645813,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "seed": 3205,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.23046875,
+      "nll": 7.357152938842773,
+      "kl": 2.0461652278900146,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "seed": 3201,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.265625,
+      "nll": 7.366664409637451,
+      "kl": 2.312912940979004,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "seed": 3202,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.19921875,
+      "nll": 7.478161811828613,
+      "kl": 2.3699676990509033,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "seed": 3203,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.2421875,
+      "nll": 7.346084117889404,
+      "kl": 2.411689519882202,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "seed": 3204,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.25390625,
+      "nll": 7.615886211395264,
+      "kl": 2.3043179512023926,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "seed": 3205,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.23046875,
+      "nll": 7.357152938842773,
+      "kl": 2.0461649894714355,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "seed": 3201,
+      "checkpoint_agreement": 0.19140625,
+      "agreement": 0.15625,
+      "nll": 7.7726216316223145,
+      "kl": 2.7664709091186523,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "seed": 3202,
+      "checkpoint_agreement": 0.2578125,
+      "agreement": 0.16015625,
+      "nll": 7.811557769775391,
+      "kl": 2.9483892917633057,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "seed": 3203,
+      "checkpoint_agreement": 0.30859375,
+      "agreement": 0.15234375,
+      "nll": 7.742916107177734,
+      "kl": 2.9113192558288574,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "seed": 3204,
+      "checkpoint_agreement": 0.2421875,
+      "agreement": 0.1484375,
+      "nll": 7.989387512207031,
+      "kl": 2.8394899368286133,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "seed": 3205,
+      "checkpoint_agreement": 0.25,
+      "agreement": 0.15625,
+      "nll": 7.670343399047852,
+      "kl": 2.6560111045837402,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "seed": 3201,
+      "checkpoint_agreement": 0.4375,
+      "agreement": 0.14453125,
+      "nll": 8.241565704345703,
+      "kl": 3.097343921661377,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "seed": 3202,
+      "checkpoint_agreement": 0.375,
+      "agreement": 0.12890625,
+      "nll": 8.36073112487793,
+      "kl": 3.2083587646484375,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "seed": 3203,
+      "checkpoint_agreement": 0.4296875,
+      "agreement": 0.17578125,
+      "nll": 8.176153182983398,
+      "kl": 3.2088186740875244,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "seed": 3204,
+      "checkpoint_agreement": 0.41796875,
+      "agreement": 0.19140625,
+      "nll": 8.462862014770508,
+      "kl": 3.1055750846862793,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "seed": 3205,
+      "checkpoint_agreement": 0.3359375,
+      "agreement": 0.12890625,
+      "nll": 8.16060733795166,
+      "kl": 2.8954691886901855,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "seed": 3201,
+      "checkpoint_agreement": 0.73046875,
+      "agreement": 0.23046875,
+      "nll": 7.691613674163818,
+      "kl": 2.712928056716919,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "seed": 3202,
+      "checkpoint_agreement": 0.734375,
+      "agreement": 0.2265625,
+      "nll": 7.7125749588012695,
+      "kl": 2.63932466506958,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "seed": 3203,
+      "checkpoint_agreement": 0.640625,
+      "agreement": 0.2421875,
+      "nll": 7.657082557678223,
+      "kl": 2.8674347400665283,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "seed": 3204,
+      "checkpoint_agreement": 0.73828125,
+      "agreement": 0.2578125,
+      "nll": 7.9313645362854,
+      "kl": 2.6743404865264893,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "seed": 3205,
+      "checkpoint_agreement": 0.69140625,
+      "agreement": 0.24609375,
+      "nll": 7.6800432205200195,
+      "kl": 2.402601957321167,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "seed": 3201,
+      "checkpoint_agreement": 0.97265625,
+      "agreement": 0.265625,
+      "nll": 7.312961578369141,
+      "kl": 2.2864749431610107,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "seed": 3202,
+      "checkpoint_agreement": 0.9921875,
+      "agreement": 0.234375,
+      "nll": 7.298624038696289,
+      "kl": 2.2643470764160156,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "seed": 3203,
+      "checkpoint_agreement": 0.98046875,
+      "agreement": 0.234375,
+      "nll": 7.219568729400635,
+      "kl": 2.3824479579925537,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "seed": 3204,
+      "checkpoint_agreement": 0.97265625,
+      "agreement": 0.2734375,
+      "nll": 7.501791000366211,
+      "kl": 2.2844839096069336,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "seed": 3205,
+      "checkpoint_agreement": 0.98828125,
+      "agreement": 0.23046875,
+      "nll": 7.208011150360107,
+      "kl": 1.9977712631225586,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "seed": 3201,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.26171875,
+      "nll": 7.3103928565979,
+      "kl": 2.2880923748016357,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "seed": 3202,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.234375,
+      "nll": 7.301046371459961,
+      "kl": 2.269850254058838,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "seed": 3203,
+      "checkpoint_agreement": 0.99609375,
+      "agreement": 0.234375,
+      "nll": 7.222609519958496,
+      "kl": 2.385944128036499,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "seed": 3204,
+      "checkpoint_agreement": 0.99609375,
+      "agreement": 0.2734375,
+      "nll": 7.507538795471191,
+      "kl": 2.2886807918548584,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "seed": 3205,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.23046875,
+      "nll": 7.211975574493408,
+      "kl": 2.0022213459014893,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "seed": 3201,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.26171875,
+      "nll": 7.310510158538818,
+      "kl": 2.287952184677124,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "seed": 3202,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.234375,
+      "nll": 7.301078796386719,
+      "kl": 2.2696456909179688,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "seed": 3203,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.23046875,
+      "nll": 7.222951412200928,
+      "kl": 2.386352777481079,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "seed": 3204,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.2734375,
+      "nll": 7.508249759674072,
+      "kl": 2.2888519763946533,
+      "weight_parameters": 67736832
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "seed": 3205,
+      "checkpoint_agreement": 1.0,
+      "agreement": 0.23046875,
+      "nll": 7.212370872497559,
+      "kl": 2.0021865367889404,
+      "weight_parameters": 67736832
+    }
+  ],
+  "generation": [
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "group": 0,
+      "prefix": 0,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066
+      ],
+      "tokens": [
+        11,
+        290,
+        262,
+        11,
+        290,
+        11
+      ],
+      "cache_matches": 6,
+      "cache_error": 1.33514404296875e-05,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "group": 1,
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399
+      ],
+      "tokens": [
+        11,
+        290,
+        11,
+        290,
+        11,
+        290
+      ],
+      "cache_matches": 6,
+      "cache_error": 1.7642974853515625e-05,
+      "cache_bytes": 516096
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "group": 2,
+      "prefix": 0,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257
+      ],
+      "tokens": [
+        11,
+        290,
+        11,
+        290,
+        11,
+        290
+      ],
+      "cache_matches": 6,
+      "cache_error": 2.288818359375e-05,
+      "cache_bytes": 479232
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "group": 3,
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198
+      ],
+      "tokens": [
+        11,
+        290,
+        11,
+        290,
+        11,
+        290
+      ],
+      "cache_matches": 6,
+      "cache_error": 2.956390380859375e-05,
+      "cache_bytes": 663552
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "group": 4,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307
+      ],
+      "tokens": [
+        262,
+        11,
+        290,
+        11,
+        290,
+        11
+      ],
+      "cache_matches": 6,
+      "cache_error": 1.9788742065429688e-05,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "group": 0,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00014495849609375,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "group": 1,
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399
+      ],
+      "tokens": [
+        11,
+        290,
+        262,
+        262,
+        262,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 8.0108642578125e-05,
+      "cache_bytes": 516096
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "group": 2,
+      "prefix": 2,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0001068115234375,
+      "cache_bytes": 479232
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "group": 3,
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.000118255615234375,
+      "cache_bytes": 663552
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "group": 4,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307
+      ],
+      "tokens": [
+        262,
+        262,
+        262,
+        262,
+        262,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00012969970703125,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "group": 0,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0001678466796875,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "group": 1,
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399
+      ],
+      "tokens": [
+        11,
+        290,
+        262,
+        262,
+        262,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 8.0108642578125e-05,
+      "cache_bytes": 516096
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "group": 2,
+      "prefix": 2,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00011444091796875,
+      "cache_bytes": 479232
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "group": 3,
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.000125885009765625,
+      "cache_bytes": 663552
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "group": 4,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307
+      ],
+      "tokens": [
+        262,
+        262,
+        262,
+        262,
+        262,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0001373291015625,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "group": 0,
+      "prefix": 0,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066
+      ],
+      "tokens": [
+        11,
+        290,
+        11,
+        290,
+        11,
+        290
+      ],
+      "cache_matches": 6,
+      "cache_error": 1.71661376953125e-05,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "group": 1,
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399
+      ],
+      "tokens": [
+        11,
+        290,
+        290,
+        11,
+        290,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.000125885009765625,
+      "cache_bytes": 516096
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "group": 2,
+      "prefix": 0,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257
+      ],
+      "tokens": [
+        290,
+        262,
+        290,
+        262,
+        290,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0002307891845703125,
+      "cache_bytes": 479232
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "group": 3,
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198
+      ],
+      "tokens": [
+        290,
+        262,
+        290,
+        262,
+        290,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0001430511474609375,
+      "cache_bytes": 663552
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "group": 4,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307
+      ],
+      "tokens": [
+        262,
+        11,
+        290,
+        11,
+        290,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 4.1961669921875e-05,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "group": 0,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0001678466796875,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "group": 1,
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399
+      ],
+      "tokens": [
+        11,
+        290,
+        262,
+        995,
+        286,
+        262
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00018310546875,
+      "cache_bytes": 516096
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "group": 2,
+      "prefix": 2,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.000209808349609375,
+      "cache_bytes": 479232
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "group": 3,
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00012969970703125,
+      "cache_bytes": 663552
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "group": 4,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00014495849609375,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "group": 0,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        3139,
+        286,
+        262,
+        4141,
+        2066
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.000152587890625,
+      "cache_bytes": 405504
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "group": 1,
+      "prefix": 1,
+      "teacher_tokens": [
+        11,
+        257,
+        1862,
+        2576,
+        3706,
+        399
+      ],
+      "tokens": [
+        11,
+        290,
+        262,
+        995,
+        11,
+        290
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.0001373291015625,
+      "cache_bytes": 516096
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "group": 2,
+      "prefix": 2,
+      "teacher_tokens": [
+        198,
+        198,
+        464,
+        9403,
+        318,
+        257
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00014495849609375,
+      "cache_bytes": 479232
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "group": 3,
+      "prefix": 0,
+      "teacher_tokens": [
+        1441,
+        257,
+        1343,
+        275,
+        198,
+        198
+      ],
+      "tokens": [
+        198,
+        198,
+        198,
+        198,
+        198,
+        198
+      ],
+      "cache_matches": 6,
+      "cache_error": 9.918212890625e-05,
+      "cache_bytes": 663552
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "group": 4,
+      "prefix": 1,
+      "teacher_tokens": [
+        262,
+        6388,
+        373,
+        2938,
+        284,
+        307
+      ],
+      "tokens": [
+        262,
+        995,
+        11,
+        290,
+        262,
+        995
+      ],
+      "cache_matches": 6,
+      "cache_error": 0.00016021728515625,
+      "cache_bytes": 405504
+    }
+  ],
+  "spectra": [
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 0,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9193133217777423
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9915886755252615
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9948495578423461
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9484234867053999
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.9512289917403207
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.7865251877827396
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.963772616547344
+    },
+    {
+      "training_rank": 16,
+      "kept": 1,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.5635001716743431
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9707008721877497
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9992579991210641
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9993729852828226
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9863707114234224
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.988886765920426
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9451097718128832
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9945262311597887
+    },
+    {
+      "training_rank": 16,
+      "kept": 2,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.9442238680669622
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9977199799827479
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9999359149182205
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9999271002524289
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9994477483823031
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.9984108013212057
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9972562957374842
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9995199486044026
+    },
+    {
+      "training_rank": 16,
+      "kept": 8,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.9958935854574277
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9999999999998949
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9999999999999898
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9999999999999842
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.999999999999939
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.9999999999999366
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9999999999996343
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9999999999999601
+    },
+    {
+      "training_rank": 16,
+      "kept": 32,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.9999999999978515
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 16,
+      "kept": "full",
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 0,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.0
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9451770755506823
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.997767967026453
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9979499355128144
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9438888170633004
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.973390637848999
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9206399645741207
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9089027050958475
+    },
+    {
+      "training_rank": 64,
+      "kept": 1,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.7167572645784198
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9714374267386824
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9995162654310797
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9996256018667306
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9811952033493389
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.9946269890259218
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9793839344810291
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9885904983435302
+    },
+    {
+      "training_rank": 64,
+      "kept": 2,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.9854371360468762
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.998895660757513
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9999444465945059
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.9999579994553955
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9994626756233969
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.9994452519497455
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9985782243632855
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9993184489880764
+    },
+    {
+      "training_rank": 64,
+      "kept": 8,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.997358240291185
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 0.9997769628960536
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 0.9999907908938458
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 0.999990166344566
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 0.9999531206089238
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 0.9998749949224292
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 0.9997569559372474
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 0.9998515943503617
+    },
+    {
+      "training_rank": 64,
+      "kept": 32,
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 0.9994625780651665
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.1.attn.c_attn.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.1.attn.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.1.mlp.c_fc.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.1.mlp.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.3.attn.c_attn.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.3.attn.c_proj.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.3.mlp.c_fc.weight",
+      "energy": 1.0
+    },
+    {
+      "training_rank": 64,
+      "kept": "full",
+      "matrix": "transformer.h.3.mlp.c_proj.weight",
+      "energy": 1.0
+    }
+  ]
+}

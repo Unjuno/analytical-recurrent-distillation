@@ -14,3 +14,26 @@ python -m ard6.verify_gpt2_spectral_ablation runs/gpt2-spectral-ablation/trials.
 [Starting model and training sources](PHASE7_GPT2_DISTILL.md), [rank-16 checkpoint](PHASE7_GPT2_BUDGET.md) and [rank-64 checkpoint](PHASE7_GPT2_ADAPTER_RANK.md).
 
 The paired table includes mean, range and descriptive 95% t intervals for changes from each corresponding full checkpoint. These intervals describe variation across five evaluation sets for the same fitted weights. The zero-direction arm is the shared initialization for the adapted matrices. Non-adapted tensors are the checkpoint's own tensors in every arm. SVD changes are computed for the eight unique matrices and then written to their existing aliased copies once.
+
+## Results
+
+| Training rank | Update directions kept | Mean matrix energy kept | Teacher Top-1 | Full checkpoint Top-1 agreement |
+|---|---:|---:|---:|---:|
+| 16 | 0 | 0% | 15.47% | 30.70% |
+| 16 | 1 | 88.99% | 15.31% | 54.61% |
+| 16 | 2 | 97.86% | 23.52% | 81.80% |
+| 16 | 8 | 99.85% | 23.75% | 99.06% |
+| 16 | Full | 100% | 23.83% | 100% |
+| 64 | 0 | 0% | 15.47% | 25.00% |
+| 64 | 1 | 92.56% | 15.39% | 39.92% |
+| 64 | 2 | 98.75% | 24.06% | 70.70% |
+| 64 | 8 | 99.91% | 24.77% | 98.13% |
+| 64 | Full | 100% | 24.61% | 100% |
+
+The direction with the largest singular value retained roughly nine tenths of the matrix energy while losing nearly all of the improvement in teacher agreement over removing the entire update. Retaining two directions recovered most of the aggregate teacher agreement but still changed 18.20% and 29.30% of tokens relative to the full rank-16 and rank-64 checkpoints. This is why a full-checkpoint agreement column accompanies the teacher metric. Eight directions preserved nearly all measured decisions. Average teacher-matching greedy prefixes were 0.4 tokens with one direction and 1.0 with eight or with the full updates for both training ranks. These short-generation checks do not establish trajectory equivalence. Cache/full checks for the measured configurations remained internally consistent.
+
+The SVD operation on the learned update is post-training. A result about truncation need not hold for models trained from scratch at the corresponding rank. Inference remained dense, with identical parameter counts and six calls.
+
+![Spectral truncation fidelity](../evidence/p7-gpt2-spectral-ablation/spectral-ablation.png)
+
+[Raw trials, spectral retention and paired intervals](../evidence/p7-gpt2-spectral-ablation).
