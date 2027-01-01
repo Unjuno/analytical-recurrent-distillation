@@ -458,6 +458,40 @@ def plot_projection(root, rows, multiple_rivals=False):
     plt.close(fig)
 
 
+def plot_capacity(root, rows):
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(
+        1, 3, figsize=(9.5, 3.5), layout="constrained", sharey=True
+    )
+    labels = ("Train", "Validation", "Test")
+    for ax, name, title in zip(
+        axes,
+        ("adapter", "full_low", "full_high"),
+        ("Rank 16", "Full, 0.00003", "Full, 0.0001"),
+        strict=True,
+    ):
+        for row in rows:
+            ax.plot(
+                labels,
+                [
+                    100 * row[f"{name}_step24_{metric}"]
+                    for metric in (
+                        "train_agreement",
+                        "validation_agreement",
+                        "agreement",
+                    )
+                ],
+                "o-",
+                alpha=0.65,
+            )
+        ax.set_title(title)
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].set_ylabel("Teacher Top-1 (%)")
+    fig.savefig(root / "capacity-transfer.png", dpi=160)
+    plt.close(fig)
+
+
 def plot(
     root,
     rows,
@@ -501,6 +535,7 @@ def plot(
             ("multi_rival_step24", "Four rivals"),
         ]
     if full_middle:
+        plot_capacity(root, rows)
         series = [
             ("baseline", "Frozen"),
             ("adapter_step24", "Rank 16"),
