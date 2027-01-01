@@ -99,3 +99,7 @@ Started after the Phase 6n five-split Dense confirmation. The frozen-attention s
 ## Transformer resource and attention pilots
 
 The regenerated FFN pilot measured lower CPU latency and estimated peak tensor bytes on all paired cases. Including attention products, depth fell by 47.6%. Subsequently, shared two-stage causal attention matched all synthetic retrieval predictions from the four-stage teacher, with half its cached tensor bytes and exact cached/full Top-1 across token positions. [FFN](PHASE7_FFN.md) and [attention](PHASE7_ATTENTION.md) reports give definitions and limits.
+
+## GPT-2 Small zero-shot baseline
+
+Evaluated six-stage untied and six-call pair-shared compression on 20 short prompts. Cached and uncached greedy decisions matched for each model and the compressed models halved cached tensor bytes. Teacher fidelity and free generation failed under both zero-shot methods. [Protocol and outcomes](PHASE7_GPT2.md).
