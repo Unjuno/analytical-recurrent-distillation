@@ -41,6 +41,54 @@ def reference(teacher, tokens):
     return t.cat(logits), aligned, t.cat(final)
 
 
+COVERAGE_POSITIONS = (3, 7, 11, 15)
+
+
+def projected_errors(error, directions):
+    return (error[:, None] * directions).sum(dim=(-2, -1)).square()
+
+
+def coverage_directions(model, tokens, reference_logits, targets, scale):
+    started = perf_counter()
+    directions, mse, projections = [], [], []
+    for batch, reference, target in zip(
+        tokens.split(4), reference_logits.split(4), targets.split(4), strict=True
+    ):
+        with t.no_grad():
+            original = model(batch[:, :-1], output_hidden_states=True, use_cache=False)
+            point = original.hidden_states[5].detach().requires_grad_(True)
+            winner = reference[:, COVERAGE_POSITIONS, :].argmax(-1)
+            top = original.logits[:, COVERAGE_POSITIONS, :].topk(2).indices
+            rival = t.where(top[..., 0] == winner, top[..., 1], top[..., 0])
+        logits = suffix(model, point)
+        t.testing.assert_close(logits, original.logits, atol=4e-4, rtol=5e-5)
+        pair = logits[:, COVERAGE_POSITIONS, :].gather(
+            -1, t.stack((winner, rival), dim=-1)
+        )
+        gradients = []
+        for k in range(len(COVERAGE_POSITIONS)):
+            gradient = t.autograd.grad(
+                (pair[:, k, 0] - pair[:, k, 1]).sum(),
+                point,
+                retain_graph=k + 1 < len(COVERAGE_POSITIONS),
+            )[0]
+            assert not gradient[:, COVERAGE_POSITIONS[k] + 1 :].count_nonzero()
+            gradients.append(
+                F.normalize(gradient.flatten(1), dim=1).reshape_as(gradient)
+            )
+        basis = t.stack(gradients, dim=1)
+        error = point.detach() - target
+        directions.append(basis)
+        mse.append(error.square().mean(dim=(1, 2)) / scale)
+        projections.append(projected_errors(error, basis))
+    return (
+        t.cat(directions),
+        t.cat(mse).mean(),
+        t.cat(projections).mean(0),
+        perf_counter() - started,
+    )
+
+
 def training_directions(model, tokens, reference_logits, targets, scale):
     started = perf_counter()
     directions, initial_mse, initial_projection = [], [], []
@@ -87,6 +135,7 @@ def run(
     fixed_step=False,
     latest_boundary=False,
     directional=False,
+    coverage=False,
 ):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
@@ -108,6 +157,8 @@ def run(
     train_ref, train_aligned, _ = reference(teacher, data["train"])
     with t.no_grad():
         val_ref = teacher(data["validation"][:, :-1], use_cache=False).logits
+    if coverage:
+        val_ref, val_aligned, _ = reference(teacher, data["validation"])
     test_ref, test_aligned, final = reference(teacher, data["test"])
     scales = [layer.square().mean().clamp_min(1e-8) for layer in train_aligned]
     rng = t.Generator().manual_seed(seed)
@@ -155,7 +206,28 @@ def run(
     base = load_student(source, weights).requires_grad_(False)
     results = {"baseline": evaluate(base)}
     results["baseline"]["fit"] = None
-    if directional:
+    if coverage:
+        train_basis, anchor_mse, train_projection, train_seconds = coverage_directions(
+            base, data["train"], train_ref, train_aligned[-1], scales[-1]
+        )
+        val_basis, _, val_projection, val_seconds = coverage_directions(
+            base, data["validation"], val_ref, val_aligned[-1], scales[-1]
+        )
+        assert (train_projection > 0).all() and (val_projection > 0).all()
+        multipliers = anchor_mse / t.stack(
+            (train_projection[-1], train_projection.mean())
+        )
+        learning = {}
+        calibration = {
+            "positions": list(COVERAGE_POSITIONS),
+            "train_mse": float(anchor_mse),
+            "train_projection": train_projection.tolist(),
+            "validation_projection": val_projection.tolist(),
+            "multipliers": multipliers.tolist(),
+            "train_seconds": train_seconds,
+            "validation_seconds": val_seconds,
+        }
+    elif directional:
         directions, multiplier, calibration = training_directions(
             base, data["train"], train_ref, train_aligned[-1], scales[-1]
         )
@@ -167,6 +239,9 @@ def run(
 
     if directional:
         objectives = {"latest": (3,), "directional": (3,)}
+
+    if coverage:
+        objectives = {"directional": (3,), "distributed": (3,)}
 
     def fit_arm(arm, supervised):
         model = load_student(source, weights).requires_grad_(False)
@@ -187,6 +262,12 @@ def run(
             return out.logits
 
         def auxiliary(ix):
+            if coverage:
+                error = captured[5] - train_aligned[-1][ix]
+                values = projected_errors(error, train_basis[ix])
+                if arm == "directional":
+                    return 0.25 * multipliers[0] * values[:, -1].mean()
+                return 0.25 * multipliers[1] * values.mean()
             if arm == "directional":
                 error = captured[5] - train_aligned[-1][ix]
                 return (
@@ -205,6 +286,28 @@ def run(
                 ).mean()
             )
 
+        @t.no_grad()
+        def audit(step):
+            if step not in (0, 12, 24):
+                return
+            row = {"step": step}
+            for part, basis, targets in (
+                ("train", train_basis, train_aligned[-1]),
+                ("validation", val_basis, val_aligned[-1]),
+            ):
+                losses = []
+                for batch, directions_batch, target in zip(
+                    data[part].split(4), basis.split(4), targets.split(4), strict=True
+                ):
+                    states = model(
+                        batch[:, :-1], output_hidden_states=True, use_cache=False
+                    ).hidden_states[5]
+                    losses.append(projected_errors(states - target, directions_batch))
+                row[part] = t.cat(losses).mean(0).tolist()
+            learning[arm].append(row)
+
+        if coverage:
+            learning[arm] = []
         report, values = fit_budgets(
             predict,
             params,
@@ -213,7 +316,10 @@ def run(
             schedule,
             (24,),
             auxiliary_loss=auxiliary if supervised else None,
+            on_step=audit if coverage else None,
         )[24]
+        if coverage:
+            audit(24)
         snapshots = [(arm, values, report["selected"])]
         if fixed_step:
             terminal = [p.detach().clone() for p in params]
@@ -267,6 +373,8 @@ def run(
     }
     if directional:
         rec["calibration"] = calibration
+    if coverage:
+        rec["projection_learning"] = learning
     if latest_boundary:
         rec["supervision"] = {
             arm: [STUDENT_BOUNDARIES[i] for i in indices]
@@ -285,7 +393,10 @@ if __name__ == "__main__":
     parser.add_argument("--fixed-step", action="store_true")
     parser.add_argument("--latest-boundary", action="store_true")
     parser.add_argument("--directional", action="store_true")
+    parser.add_argument("--coverage", action="store_true")
     args = parser.parse_args()
+    if args.coverage:
+        args.directional = True
     if args.directional and (not args.fixed_step or args.latest_boundary):
         parser.error("--directional requires --fixed-step alone")
     if args.latest_boundary and not args.fixed_step:
@@ -303,4 +414,5 @@ if __name__ == "__main__":
         args.fixed_step,
         args.latest_boundary,
         args.directional,
+        args.coverage,
     )

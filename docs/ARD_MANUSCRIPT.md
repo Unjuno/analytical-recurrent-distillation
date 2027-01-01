@@ -36,6 +36,8 @@ A frozen-checkpoint Oracle tested the final block and readout over 120 held-out 
 
 Using the frozen-anchor margin directions only during fitting did not establish a decision advantage at the same update budget. In five fresh splits, directional supervision changed agreement by +0.31 pp [−0.91, +1.53] across positions and −1.67 pp [−4.50, +1.17] at the supervised final position relative to state MSE. The contrast with the Oracle demonstrates the need to measure how well task-relevant corrections are learned and how well they transfer. [Direction distillation](PHASE7_GPT2_DIRECTIONAL_DISTILL.md).
 
+Monitoring directional fitting found that both last-position and four-position supervision reduced their targeted projection errors on validation to roughly 81% of the frozen anchor after 24 updates. The deployment difference between the two supervision patterns remained uncertain. The same output distillation objective was used in both arms, so the learning curves cannot attribute the reduction to the auxiliary objective alone. [Projection learning and transfer](PHASE7_GPT2_DIRECTIONAL_COVERAGE.md).
+
 ## Limitations
 
 The strongest Dense result is confined to the tested Digits configuration, with a reused finite corpus. Synthetic Transformer tasks are deliberately narrow. GPT-2 experiments use one small teacher family, short prompts, mostly CPU execution, and frequently one frozen starting checkpoint. Results vary across validation/held-out splits and prompt families. The archived evidence supports measurements of these configurations. It does not establish novelty, general language-model performance, or resource and fidelity parity for GPT-2.
