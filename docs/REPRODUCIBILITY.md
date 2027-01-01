@@ -96,3 +96,12 @@ python -m ard6.bench runs/mixture-new runs/mixture-measure
 python -m ard6.report runs/mixture-measure
 python -m ard6.segment_summary runs/mixture-measure
 ```
+
+## Phase 6f
+
+```bash
+python -m ard6.deep runs/local-new digits --local
+python -m ard6.bench runs/local-new runs/local-measure
+python -m ard6.report runs/local-measure
+python -m ard6.segment_summary runs/local-measure
+```

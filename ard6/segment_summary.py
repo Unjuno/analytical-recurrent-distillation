@@ -1,4 +1,4 @@
-"""Summarize observed gates and paired agreement differences for Phase 6e."""
+"""Summarize observed gates and paired agreement differences for segment sampling experiments."""
 
 import csv
 import json
@@ -9,9 +9,15 @@ import numpy as np
 
 
 def summarize(root):
-    methods = ("random_segment", "bisected_segment", "mixed_segment")
+    local = (root / "digits-601.json").exists()
+    seeds = range(601, 606) if local else range(501, 506)
+    methods = (
+        ("random_segment", "pixel_noise", "translation")
+        if local
+        else ("random_segment", "bisected_segment", "mixed_segment")
+    )
     table = []
-    for seed in range(501, 506):
+    for seed in seeds:
         rows = json.loads((root / f"digits-{seed}.json").read_text())["rows"]
         indexed = {(row["method"], row["batch"]): row for row in rows}
         assert len(rows) == len(indexed) == 16
@@ -45,15 +51,14 @@ def summarize(root):
         )
         writer.writerows(table)
     agreement = {(seed, method): rate for seed, method, rate, _, _ in table}
-    for baseline in methods[:2]:
-        delta = np.array(
-            [
-                agreement[s, "mixed_segment"] - agreement[s, baseline]
-                for s in range(501, 506)
-            ]
-        )
+    for method, baseline in (
+        [(m, methods[0]) for m in methods[1:]]
+        if local
+        else [(methods[-1], b) for b in methods[:2]]
+    ):
+        delta = np.array([agreement[s, method] - agreement[s, baseline] for s in seeds])
         half = 2.776445 * delta.std(ddof=1) / np.sqrt(5)
-        print(baseline, delta.mean(), delta.mean() - half, delta.mean() + half)
+        print(method, baseline, delta.mean(), delta.mean() - half, delta.mean() + half)
 
 
 if __name__ == "__main__":

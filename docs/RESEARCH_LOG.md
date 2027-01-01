@@ -55,3 +55,7 @@ Compared five fresh Digits splits with equal-query uniform and bisected segment 
 ## Phase 6e
 
 Equal-query comparison of a uniform/bisected mixture and both controls on five new Digits splits. The mixture averaged 99.02% agreement with two all-batch passing seeds. Its paired interval versus uniform sampling crossed zero. See [report](PHASE6E.md).
+
+## Phase 6f
+
+Compared Gaussian pixel noise and subpixel translations with segment sampling under equal query and update budgets. Both local variants passed three of five seeds across all batches. Neither met the all-seed gate. [Protocol and results](PHASE6F.md).
