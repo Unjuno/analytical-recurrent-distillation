@@ -29,6 +29,7 @@ def fit_budgets(
     budgets,
     on_step=None,
     loss_weights=None,
+    auxiliary_loss=None,
 ):
     opt = t.optim.AdamW(parameters, lr=0.001, weight_decay=0.0)
     probabilities = val_ref.softmax(-1)
@@ -75,6 +76,8 @@ def fit_budgets(
                 hinge = winner_hinge(logits, target.argmax(-1), per_token=True)
                 weights = weights.flatten()
                 loss = ((ce + 0.25 * hinge) * weights).sum() / weights.sum()
+            if auxiliary_loss is not None:
+                loss = loss + auxiliary_loss(ix)
             opt.zero_grad()
             loss.backward()
             opt.step()
