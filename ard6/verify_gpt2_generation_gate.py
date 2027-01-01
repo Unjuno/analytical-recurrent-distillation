@@ -68,9 +68,12 @@ def verify(root, prior):
         labels, actual = record["teacher_ids"], record["actual"]
         assert len(labels) == len(actual) == 384
         assert len(record["test_teacher"]) == 24
+        base_gen = record["results"]["0.0"]["generation"]
         for name, alpha in alphas.items():
             arm = record["results"][str(alpha)]
             gen = arm["generation"]
+            assert gen["cache_bytes"] == base_gen["cache_bytes"]
+            assert 0 <= gen["cache_matches"] <= 24 * 6
             check_prefixes(gen["tokens"], record["test_teacher"], gen["prefixes"])
             assert len(arm["ids"]) == len(arm["rank"]) == 384
             row[f"{name}_alpha"] = alpha
@@ -87,6 +90,14 @@ def verify(root, prior):
             row[f"{name}_top100"] = mean(r <= 100 for r in arm["rank"])
             row[f"{name}_kl"] = arm["kl"]
             row[f"{name}_nll"] = arm["nll"]
+        corpus = record["results"][str(alphas["corpus"])]["generation"]["prefixes"]
+        gated = record["results"][str(alphas["gated"])]["generation"]["prefixes"]
+        row["gated_prefix_improved_prompts"] = sum(
+            a > b for a, b in zip(gated, corpus, strict=True)
+        )
+        row["gated_prefix_regressed_prompts"] = sum(
+            a < b for a, b in zip(gated, corpus, strict=True)
+        )
         for metric in ("prefix", "first", "agreement", "top100"):
             row[f"gated_minus_corpus_{metric}"] = (
                 row[f"gated_{metric}"] - row[f"corpus_{metric}"]
