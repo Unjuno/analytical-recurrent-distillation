@@ -251,3 +251,7 @@ Mining from 104 training candidates at the common step-12 fork raised selected-w
 ## GPT-2 confidence and candidate-error token weighting
 
 With identical windows and update order, weighting the 22–33 confident missing-candidate positions per split changed held-out teacher Top-1 by +0.10 pp and Top-100 by −0.42 pp relative to uniform loss. Both descriptive paired intervals span zero. The tested curriculum and loss weighting therefore leave the fidelity gap open. The next controlled comparison should focus on the repeated state transformations by adding intermediate trajectory targets to global shared-middle training, with the same output loss and six-call graph as control. [Protocol and results](PHASE7_GPT2_TOKEN_WEIGHTING.md).
+
+## GPT-2 global training with aligned intermediate targets
+
+Adding an aligned trajectory term to the shared middle fit reduced normalized state error on every split. Teacher Top-1 increased from 24.58% to 25.68%, with a paired interval crossing zero. Seventeen of the 21 additional matched decisions came from one split where output-only validation selected the frozen checkpoint and trajectory selected step 12. The next test will compare matched checkpoints on the same held-out windows using a preregistered step and validation rule in separate analyses, to distinguish better intermediate learning from better checkpoint eligibility. [Protocol and results](PHASE7_GPT2_GLOBAL_TRAJECTORY.md).

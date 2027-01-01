@@ -15,3 +15,19 @@ done
 python -m ard6.verify_gpt2_global_trajectory \
   runs/gpt2-global-trajectory-new evidence/p7-gpt2-token-weighting
 ```
+
+## Results
+
+| Supervision | Teacher Top-1 | Teacher in Top-100 | Teacher KL | Aligned state NMSE | WikiText greedy prefix | Hand-written greedy prefix |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen | 20.21% | 76.98% | 2.329 | 0.18689 | 0.200 | 1.00 |
+| Output only | 24.58% | 80.16% | 2.098 | 0.18449 | 0.317 | 0.64 |
+| Output and trajectory | 25.68% | 80.99% | 2.053 | 0.18240 | 0.358 | 0.56 |
+
+Adding trajectory supervision lowered the aligned state error in every split. The mean paired NMSE decrease was 0.00208 (descriptive paired 95% interval 0.00163–0.00254). Teacher Top-1 changed by +1.09 pp (−1.25 to +3.44 pp), Top-100 by +0.83 pp (−0.94 to +2.61 pp), and teacher KL by −0.046 (−0.172 to +0.081). Of the 21 additional matched test decisions, 17 came from seed 3505, where the output-only arm selected step zero and the trajectory arm selected step 12. The other four pairs each selected step 24 and improved by four decisions in total. This post hoc decomposition distinguishes the benefit of having a feasible later checkpoint on one split from a robust effect at the same selected step. The Top-1 target of 99% remains unmet.
+
+Greedy-prefix differences relative to output-only were +0.042 tokens on WikiText (−0.048 to +0.131) and −0.08 on the five fixed hand-written prompts (−0.30 to +0.14). The 870 cached/full Top-1 decisions agreed within every arm. Maximum absolute cache/full error was 1.38e−4. There were no exact test-window duplicates across seeds or overlap with the preceding token-weighting study. Concurrent single-thread CPU fit times ranged from 46.7 to 70.4 seconds across the trained arms and exclude teacher preparation. These times do not isolate the auxiliary computation overhead.
+
+![Aligned state errors and paired teacher Top-1](../evidence/p7-gpt2-global-trajectory/trajectory.png)
+
+[Raw validation trajectories, aligned errors and paired outcomes](../evidence/p7-gpt2-global-trajectory).
