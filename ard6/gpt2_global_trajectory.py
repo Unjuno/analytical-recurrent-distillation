@@ -17,7 +17,6 @@ from .gpt2_pilot import PROMPTS, anchored_six_boundaries
 from .gpt2_state_probes import compare
 from .gpt2_update_placement import fit_budgets, generate_cases, restore
 
-
 STUDENT_BOUNDARIES = (2, 3, 4, 5)
 TEACHER_BOUNDARIES = anchored_six_boundaries(5)[1:]
 
@@ -40,7 +39,7 @@ def reference(teacher, tokens):
     return t.cat(logits), aligned, t.cat(final)
 
 
-def run(source, corpus, weights, output, seed, fixed_step=False):
+def run(source, corpus, weights, output, seed, fixed_step=False, latest_boundary=False):
     tok = AutoTokenizer.from_pretrained(source, local_files_only=True)
     teacher = (
         GPT2LMHeadModel.from_pretrained(
@@ -65,10 +64,10 @@ def run(source, corpus, weights, output, seed, fixed_step=False):
     scales = [layer.square().mean().clamp_min(1e-8) for layer in train_aligned]
     rng = t.Generator().manual_seed(seed)
     schedule = list(t.randperm(48, generator=rng).split(2))
-    groups = dict(
-        wiki=[data["test"][:, :8]],
-        hand=[tok(g[0], return_tensors="pt").input_ids for g in PROMPTS],
-    )
+    groups = {
+        "wiki": [data["test"][:, :8]],
+        "hand": [tok(g[0], return_tensors="pt").input_ids for g in PROMPTS],
+    }
     actual = data["test"][:, 1:].flatten()
     expected = {
         k: [generate(teacher, p)["tokens"] for p in prompts]
@@ -100,10 +99,15 @@ def run(source, corpus, weights, output, seed, fixed_step=False):
             return result
 
     base = load_student(source, weights).requires_grad_(False)
-    results = dict(baseline=evaluate(base))
+    results = {"baseline": evaluate(base)}
     results["baseline"]["fit"] = None
     del base
-    for arm in ("output", "trajectory"):
+    objectives = {"output": (), "trajectory": tuple(range(len(scales)))}
+    if latest_boundary:
+        objectives["latest"] = (len(scales) - 1,)
+        assert fixed_step
+
+    def fit_arm(arm, supervised):
         model = load_student(source, weights).requires_grad_(False)
         blocks = model.transformer.h
         t.manual_seed(seed + 5000)
@@ -114,7 +118,7 @@ def run(source, corpus, weights, output, seed, fixed_step=False):
 
         def predict(part, idx):
             nonlocal captured
-            capture = arm == "trajectory" and part == "train"
+            capture = bool(supervised) and part == "train"
             out = model(
                 data[part][idx, :-1], use_cache=False, output_hidden_states=capture
             )
@@ -126,9 +130,9 @@ def run(source, corpus, weights, output, seed, fixed_step=False):
                 0.25
                 * t.stack(
                     state_errors(
-                        [captured[j] for j in STUDENT_BOUNDARIES],
-                        [layer[ix] for layer in train_aligned],
-                        scales,
+                        [captured[STUDENT_BOUNDARIES[i]] for i in supervised],
+                        [train_aligned[i][ix] for i in supervised],
+                        [scales[i] for i in supervised],
                     )
                 ).mean()
             )
@@ -140,7 +144,7 @@ def run(source, corpus, weights, output, seed, fixed_step=False):
             val_ref,
             schedule,
             (24,),
-            auxiliary_loss=auxiliary if arm == "trajectory" else None,
+            auxiliary_loss=auxiliary if supervised else None,
         )[24]
         snapshots = [(arm, values, report["selected"])]
         if fixed_step:
@@ -174,20 +178,28 @@ def run(source, corpus, weights, output, seed, fixed_step=False):
                         }
                     evaluated[step] = evaluate(folded)
             results[name] = dict(evaluated[step], fit=dict(report, selected=step))
+
+    for arm, supervised in objectives.items():
+        fit_arm(arm, supervised)
     with weights.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
-    rec = dict(
-        seed=seed,
-        checkpoint=digest,
-        windows=hashes,
-        schedule=[x.tolist() for x in schedule],
-        boundaries=list(zip(STUDENT_BOUNDARIES, TEACHER_BOUNDARIES, strict=True)),
-        scales=[float(s) for s in scales],
-        teacher=test_ref.argmax(-1).flatten().tolist(),
-        actual=actual.tolist(),
-        expected=expected,
-        results=results,
-    )
+    rec = {
+        "seed": seed,
+        "checkpoint": digest,
+        "windows": hashes,
+        "schedule": [x.tolist() for x in schedule],
+        "boundaries": list(zip(STUDENT_BOUNDARIES, TEACHER_BOUNDARIES, strict=True)),
+        "scales": [float(s) for s in scales],
+        "teacher": test_ref.argmax(-1).flatten().tolist(),
+        "actual": actual.tolist(),
+        "expected": expected,
+        "results": results,
+    }
+    if latest_boundary:
+        rec["supervision"] = {
+            arm: [STUDENT_BOUNDARIES[i] for i in indices]
+            for arm, indices in objectives.items()
+        }
     (output / f"{seed}.json").write_text(
         json.dumps(rec, separators=(",", ":")) + chr(10)
     )
@@ -199,9 +211,20 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path)
     parser.add_argument("seed", type=int)
     parser.add_argument("--fixed-step", action="store_true")
+    parser.add_argument("--latest-boundary", action="store_true")
     args = parser.parse_args()
+    if args.latest_boundary and not args.fixed_step:
+        parser.error("--latest-boundary requires --fixed-step")
     t.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / f"{args.seed}.json").exists():
         parser.error("seed already recorded")
-    run(args.source, args.corpus, args.weights, args.output, args.seed, args.fixed_step)
+    run(
+        args.source,
+        args.corpus,
+        args.weights,
+        args.output,
+        args.seed,
+        args.fixed_step,
+        args.latest_boundary,
+    )

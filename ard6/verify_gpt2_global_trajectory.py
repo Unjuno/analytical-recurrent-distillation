@@ -11,14 +11,15 @@ from .verify_gpt2_data import write_summary
 from .verify_gpt2_generation_gate import check_prefixes
 
 
-def verify(root, previous, fixed=False):
+def verify(root, previous, fixed=False, latest=False, additional_previous=()):
     earlier = {
         h
-        for p in previous.glob("3[45]*.json")
+        for directory in (previous, *additional_previous)
+        for p in directory.glob("3[456]*.json" if latest else "3[45]*.json")
         for h in json.loads(p.read_text())["windows"]["test"]
     }
     rows, seen, digest = [], set(), None
-    start = 3601 if fixed else 3501
+    start = 3701 if latest else 3601 if fixed else 3501
     for seed in range(start, start + 5):
         rec = json.loads((root / f"{seed}.json").read_text())
         assert rec["seed"] == seed
@@ -35,27 +36,38 @@ def verify(root, previous, fixed=False):
         assert [len(parts[n]) for n in ("train", "validation", "test")] == [48, 12, 24]
         assert not any(set(a) & set(b) for a, b in combinations(parts.values(), 2))
         tests = set(parts["test"])
-        row = dict(
-            seed=seed,
-            prior_test_overlap=len(tests & earlier),
-            within_study_overlap=len(tests & seen),
-        )
+        row = {
+            "seed": seed,
+            "prior_test_overlap": len(tests & earlier),
+            "within_study_overlap": len(tests & seen),
+        }
         seen.update(tests)
         arms = rec["results"]
         names = {"baseline", "output", "trajectory"}
+        objectives = ["output", "trajectory"]
+        if latest:
+            objectives.append("latest")
+            assert rec["supervision"] == {
+                "output": [],
+                "trajectory": [2, 3, 4, 5],
+                "latest": [5],
+            }
+            assert row["prior_test_overlap"] == row["within_study_overlap"] == 0
+            names.add("latest")
         if fixed:
-            names |= {"output_step24", "trajectory_step24"}
-            for arm in ("output", "trajectory"):
+            names.update(f"{arm}_step24" for arm in objectives)
+            for arm in objectives:
                 selected = arms[arm]["fit"]
                 terminal = arms[f"{arm}_step24"]["fit"]
                 assert selected["validation"] == terminal["validation"]
                 if selected["selected"] == 24:
                     assert arms[arm] == arms[f"{arm}_step24"]
         assert set(arms) == names
-        assert (
-            arms["output"]["fit"]["validation"][0]
-            == arms["trajectory"]["fit"]["validation"][0]
-        )
+        for arm in objectives[1:]:
+            assert (
+                arms["output"]["fit"]["validation"][0]
+                == arms[arm]["fit"]["validation"][0]
+            )
         labels, actual = rec["teacher"], rec["actual"]
         for name, arm in arms.items():
             assert (
@@ -129,22 +141,43 @@ def verify(root, previous, fixed=False):
                 row[f"selected_minus_fixed_effect_{key}"] = (
                     row[f"trajectory_minus_output_{key}"] - gap
                 )
+        if latest:
+            for metric in (
+                "agreement",
+                "accuracy",
+                "top100",
+                "kl",
+                "nll",
+                "trajectory_nmse",
+                "call5_nmse",
+                "wiki_prefix",
+                "hand_prefix",
+            ):
+                for comparator in ("output", "trajectory"):
+                    row[f"fixed_latest_minus_{comparator}_{metric}"] = (
+                        row[f"latest_step24_{metric}"]
+                        - row[f"{comparator}_step24_{metric}"]
+                    )
         rows.append(row)
     write_summary(root, "paired", rows)
     return rows
 
 
-def plot(root, rows, fixed=False):
+def plot(root, rows, fixed=False, latest=False):
     suffix = "_step24" if fixed else ""
     import matplotlib.pyplot as plt
 
     calls = (2, 3, 4, 5)
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), layout="constrained")
-    for name, label in (
+    series = [
         ("baseline", "Frozen"),
         (f"output{suffix}", "Output"),
         (f"trajectory{suffix}", "Trajectory"),
-    ):
+    ]
+    if latest:
+        series.append(("latest_step24", "Latest only"))
+    positions = range(len(series))
+    for name, label in series:
         axes[0].plot(
             calls,
             [mean(row[f"{name}_call{i}_nmse"] for row in rows) for i in calls],
@@ -155,17 +188,14 @@ def plot(root, rows, fixed=False):
     axes[0].legend(frameon=False)
     for row in rows:
         axes[1].plot(
-            range(3),
-            [
-                100 * row[f"{name}_agreement"]
-                for name in ("baseline", f"output{suffix}", f"trajectory{suffix}")
-            ],
+            positions,
+            [100 * row[f"{name}_agreement"] for name, _ in series],
             "o-",
             alpha=0.7,
         )
     axes[1].set(
-        xticks=range(3),
-        xticklabels=["Frozen", "Output", "Trajectory"],
+        xticks=positions,
+        xticklabels=[label for _, label in series],
         ylabel="Teacher Top-1 (%)",
     )
     for ax in axes:
@@ -179,5 +209,16 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("previous", type=Path)
     parser.add_argument("--fixed-step", action="store_true")
+    parser.add_argument("--latest-boundary", action="store_true")
+    parser.add_argument("--additional-previous", type=Path, action="append", default=[])
     args = parser.parse_args()
-    plot(args.root, verify(args.root, args.previous, args.fixed_step), args.fixed_step)
+    if args.latest_boundary and not args.fixed_step:
+        parser.error("--latest-boundary requires --fixed-step")
+    rows = verify(
+        args.root,
+        args.previous,
+        args.fixed_step,
+        args.latest_boundary,
+        args.additional_previous,
+    )
+    plot(args.root, rows, args.fixed_step, args.latest_boundary)
