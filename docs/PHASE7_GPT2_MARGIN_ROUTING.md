@@ -19,3 +19,17 @@ done
 python -m ard6.verify_gpt2_margin_routing \
   runs/gpt2-margin-routing-new evidence/p7-gpt2-generation-gate
 ```
+
+## Results
+
+| Readout | Teacher Top-1 | Teacher Top-100 | WikiText mean greedy prefix | Hand-written mean greedy prefix | Routed corpus tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Frozen | 22.19% | 79.01% | 0.167 | 1.00 | 0% |
+| Fixed correction | 26.93% | 81.72% | 0.258 | 0.44 | 100% |
+| Margin routed | 26.93% | 81.51% | 0.258 | 0.48 | 86.67% |
+
+Validation selected thresholds 0.5, 1, 2, 4 and 4, in seed order. Test routing ranged from 51.04% to 100%, and the last two fits routed every corpus position. Relative to fixed correction, the paired Top-1 change was 0.00 pp (descriptive paired 95% t interval −0.23 to +0.23 pp), with Top-100 change −0.21 pp (−1.19 to +0.77 pp). Across 1,920 decisions the router protected two choices broken by fixed correction and missed two choices rescued by it. Teacher KL was 2.064 routed versus 2.019 fixed and 2.379 frozen. NLL was 7.154 versus 7.100 and 7.488. The gate did not establish a quality gain over the fixed correction, and 99% agreement remains unmet.
+
+The paired mean hand-written prefix change relative to fixed correction was +0.04 tokens (−0.07 to +0.15), and relative to frozen it was −0.52 (−0.66 to −0.38). WikiText prefix was unchanged relative to fixed correction on every split. The router selected 84.03% of the cached WikiText queries and 76.00% of hand-written queries. The 86.67% corpus selection rate is far above the nominal MAC break-even against the one-projection fixed version. Matching quality with fewer delta projections in the separated implementation does not establish a deployment saving.
+
+All 870 cached/full choices agreed internally in each arm, with maximum absolute discrepancy 2.37e−4. Cache occupancy was identical by prompt. No exact test window overlapped another split in this study or the gain-selection study. The fits share one checkpoint, and hand-written results reuse five prompts. [Raw trials, masks, validation traces and paired summaries](../evidence/p7-gpt2-margin-routing).
